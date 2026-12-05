@@ -26,6 +26,20 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
    sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx lact python
    sudo usermod -a -G render,video \$USER
    ```
+   2. **When to Build Custom `rocBLAS` vs. Stock `pacman` ROCm:**
+   * **`llama.cpp` only:** Can run directly on stock Arch/CachyOS `rocblas` + `hipblas` packages (`sudo pacman -S rocm-hip-sdk hipblas rocblas`) compiled with `-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx906`.
+   * **Strata (`flash_next`) & Maximum Pre-fill Speed:** Requires building custom `rocBLAS 5.2` + `hipBLAS 3.2` from the `rocm-7.2.0` branch with the Tensile `v_dot4_i32_i8` patch applied.
+3. **Custom Local Paths:** Scripts and docs reference two local ROCm library paths used during testing (`/home/dan/rocblas-custom/lib` for the custom Strata build and `/mnt/Stocare/rocm/lib` for `llama.cpp` launch scripts) alongside `/mnt/modele` for NVMe-packed weights. Update these paths to match your directory layout before running.
+
+---
+
+## 🙏 Credits & Acknowledgments
+
+* **[Country Boy Computers](https://countryboycomputersbg.com)** — Budget AI-Build Challenge & HP Z440 workstation inspiration.
+* **[Digital Spaceport](https://youtube.com)** — `Strata` & `Qwen 3.8 Flash Next` testing benchmarks.
+* **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — High-throughput local inference engines.
+* **ROCm / `gfx906` Community** — Tensile `v_dot4_i32_i8` patches and Vega 20 kernel workarounds.
+
 2. **Compilare Strata cu suport nativ `gfx906`:**
    ```fish
    cd ~/Strata
