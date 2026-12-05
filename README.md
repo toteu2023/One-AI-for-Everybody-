@@ -2,7 +2,8 @@
 
 A complete, reproducible engineering guide and production script collection for running large language models (LLMs) at high throughput on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack.
 
-> 🏆 **Featured in:** [Country Boy Computers – Budget AI-Build Challenge](https://countryboycomputersbg.com)
+> 💡 **Inspiration:** Built and tested on a budget workstation, inspired by the [Country Boy Computers – Budget AI-Build Challenge](https://countryboycomputersbg.com) community.
+
 
 ---
 
