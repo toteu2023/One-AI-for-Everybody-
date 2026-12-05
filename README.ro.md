@@ -5,6 +5,14 @@
 ![Kernel](https://shields.io)
 ![License](https://shields.io)
 
+
+## 📂 Structura Repository-ului & Scripturi
+
+* [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Documentație privind patch-uirea Tensile, compilarea custom `rocBLAS`/`hipBLAS` și configurarea hardware `gfx906` [docs/01-rocm-gfx906-build.md].
+* [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Ghid de optimizare A/B pentru `llama.cpp` și setări P2P specifice modelelor [docs/02-llamacpp-tuning-guide.md].
+* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru compilarea Strata (`flash_next`), împachetarea modelului GGUF și servicii `systemd` [docs/03-strata-maya-guide.md].
+* [`scripts/`](scripts/) — Colecție de scripturi shell de lansare optimizate pentru modele Qwen și Gemma pe arhitectura Dual Radeon VII [scripts/].
+
 > **O poveste despre cum două plăci Radeon VII (arhitectură `gfx906` / Vega 20, lansate în 2019 cu 16 GB HBM2 și ~1 TB/s lățime de bandă) au fost readuse la viață pentru a rula modele AI locale de până la 98 GB la 34 tok/s pe o stație HP Z440 cu CachyOS.**
 
 ---
