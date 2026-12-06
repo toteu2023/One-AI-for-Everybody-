@@ -5,14 +5,14 @@
 ![Kernel](https://shields.io)
 ![License](https://shields.io)
 
+*Read this in other languages: [🇬🇧 English](README.md)*
 
 ## 📂 Structura Repository-ului & Scripturi
 
-* [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
+* [`docs/01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
 * [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
-* [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
-
+* [`scripts/`](docs/docs/docs/scripts) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
 
 > **O poveste despre cum două plăci Radeon VII (arhitectură `gfx906` / Vega 20, lansate în 2019 cu 16 GB HBM2 și ~1 TB/s lățime de bandă) au fost readuse la viață pentru a rula modele AI locale de până la 98 GB la 34 tok/s pe o stație HP Z440 cu CachyOS.**
 
@@ -74,7 +74,7 @@ Principalele probleme întâmpinate și remediile validate sunt:
 * **Sincronizare Multi-GPU PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
 * **Izolare VRAM:** Placă dedicată NVIDIA GT 730 pentru interfața XFCE4/X11 și `HIP_VISIBLE_DEVICES=0,1` pentru calcul.
 
-> 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) (`01-rocm-gfx906-build.md`, `02-llamacpp-tuning-guide.md`, `03-strata-maya-guide.md`) și [`scripts/`](scripts/).*
+> 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](docs/docs/docs/scripts).*
 
 ---
 
@@ -90,7 +90,7 @@ Principalele probleme întâmpinate și remediile validate sunt:
 
 ## 🙏 Credits & Acknowledgments
 
-* **[Country Boy Computers](https://countryboycomputersbg.com)** — Budget AI-Build Challenge & inspirația stației HP Z440.
-* **[Digital Spaceport](https://youtube.com)** — Teste și benchmark-uri cu `Strata` & `Qwen 3.8 Flash Next`.
+* **[Country Boy Computers](https://countryboycomputersbg.com)** — Budget AI-Build Challenge & [inspirația stației HP Z440](https://youtube.com).
+* **[Digital Spaceport](https://youtube.com)** — Teste și benchmark-uri cu [`Strata` & `Qwen 3.8 Flash Next`](https://youtube.com).
 * **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — Motoarele de inferență open-source.
 * **Comunitatea ROCm / `gfx906`** — Patch-urile Tensile `v_dot4_i32_i8` și optimizările pentru Vega 20.
