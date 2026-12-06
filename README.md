@@ -5,6 +5,14 @@
 ![Kernel](https://img.shields.io/badge/kernel-7.3.6--3--cachyos-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
+## 📂 Structura Repository-ului & Scripturi
+
+* [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
+* [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
+* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
+* [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
+
+
 *Read this in other languages: [🇷🇴 Română](README.ro.md)*
 
 A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~34 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack.
