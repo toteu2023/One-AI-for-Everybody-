@@ -12,7 +12,7 @@ This guide documents how to patch Tensile and compile a working `rocBLAS 5.2` an
 sudo pacman -Syu
 sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx
 
-sudo usermod -a -G render,video \$USER
+sudo usermod -a -G render,video "$USER"
 fish_add_path /opt/rocm/bin /opt/rocm/llvm/bin
 set -Ux ROCM_PATH /opt/rocm
 set -Ux HIP_PATH /opt/rocm

@@ -43,7 +43,7 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 1. **Instalare pachete de bază (CachyOS / Arch):**
    ```fish
    sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx lact python
-   sudo usermod -a -G render,video \$USER
+   sudo usermod -a -G render,video "$USER"
    ```
 
 2. **Compilare Strata cu suport nativ `gfx906`:**

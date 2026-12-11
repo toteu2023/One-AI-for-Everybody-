@@ -36,11 +36,16 @@ A complete, reproducible engineering guide and production script collection for 
 Sustained speeds reach **~34.0 tok/s** on Strata (`Qwen3.8-Flash-Next`) and **30.22 tok/s** on `llama.cpp` (HIP) with fine-tuned P2P/SDMA and MTP configurations. 
 
 To build Strata and configure the environment:
-```fish
+```bash
 sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx lact python
-sudo usermod -a -G render,video \$USER
+sudo usermod -a -G render,video "$USER"
 cd ~/Strata
-cmake -S engine -B build-906 -G Ninja -DCMAKE_BUILD_TYPE=Release -DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON -DSTRATA_AMD_COMMUNITY_TUNING=ON -DSTRATA_GEOMETRY=flash_next
+cmake -S engine -B build-906 -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DGPU_TARGETS="gfx906;gfx906" \
+  -DSTRATA_HIP_GFX906=ON \
+  -DSTRATA_AMD_COMMUNITY_TUNING=ON \
+  -DSTRATA_GEOMETRY=flash_next
 ninja -C build-906 strata
 ```
 
