@@ -101,7 +101,7 @@ Verificare: `~/Strata/build-906/strata --version` → `strata 0.1.75.2`.
 
 ## 4. Benchmark v2 masurat
 
-* **Strata 0.1.75.2 (HIP, dual Radeon VII 32 GB HBM2):** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache **`k8v4`**, `--layer-split 27`, MTP spec `4` → **~36 tok/s** (vs. ~34 tok/s @ 65K in v1 — engine nou + 2x context + KV mai agresiv, cu castig net de ~6%).
+* **Strata 0.1.75.2 (HIP, dual Radeon VII 32 GB HBM2):** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache **`--kv int8`** cu `--kv-resident 20480`, `--layer-split 27`, MTP spec `4` → **~36 tok/s** (vs. ~34 tok/s @ 65K in v1 — engine nou + 2x context, KV `int8`, cu castig net de ~6%).
 
 Configurare de rulare reala (din `~/strata-models/strata-qwen38-radeon7-128k.json`, calea de test):
 
@@ -127,4 +127,4 @@ Mediu rula (acestasi ca v1): `LD_PRELOAD` pe `libhipblas.so.3.2` + `librocblas.s
 
 ---
 
-*Legaturi: [README (EN)](../README.md) · [README (RO)](../README.ro.md) · [patch aplicabil](patches/v2-gfx906-inkling2-cuda-gate.patch) · ghiduri v1: [`01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](03-strata-maya-guide.md)*
+*Legaturi: [README (EN)](../README.md) · [README (RO)](../README.ro.md) · [patch aplicabil](patches/v2-gfx906-inkling2-cuda-gate.patch) · ghiduri v1: [`01-rocm-gfx906-build.md`](01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](03-strata-maya-guide.md)*

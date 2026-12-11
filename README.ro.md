@@ -7,15 +7,15 @@
 
 *Read this in other languages: [🇬🇧 English](README.md)*
 
-> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `k8v4`). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
+> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `--kv int8`, 20.480 tokeni rezidenți). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
 
 ## 📂 Structura Repository-ului & Scripturi
 
 * 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) — **ghid v2:** stack ROCm 10.1.0, patch-ul obligatoriu „CUDA gate" pentru `gfx906` la Strata 0.1.75.1+, benchmark ~36 tok/s.
-* [`docs/01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
+* [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
 * [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
-* [`scripts/`](docs/docs/docs/scripts) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
+* [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
 
 > **O poveste despre cum două plăci Radeon VII (arhitectură `gfx906` / Vega 20, lansate în 2019 cu 16 GB HBM2 și ~1 TB/s lățime de bandă) au fost readuse la viață pentru a rula modele AI locale de până la 98 GB la 34 tok/s pe o stație HP Z440 cu CachyOS.**
 
@@ -30,7 +30,7 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 * **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, `fish` shell) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus ceasuri HBM2 fixate la `1000 MHz` prin LACT.
 
 ### 📊 Benchmark-uri Reale
-* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `k8v4` -> **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
+* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `--kv int8` -> **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
 * **Strata (`flash_next`):** `Qwen3.8-Flash-Next` (`UD-IQ4_XS`) la context 65K -> **~34.0 tok/s** (`--layer-split 27`).
 * **llama.cpp (HIP):** `Qwen3.6-27B-MTP` (`Q6_K`) la context 45K -> **30.22 tok/s** (prefill `164.97 tok/s`, `P2P=0`, `SDMA=0`).
 * **llama.cpp (HIP):** `Qwen3.8-27B-UD` (`Q6_K`) la context 45K -> **28.21 – 29.16 tok/s** (`-fa on`, KV cache `Q8_0`).
@@ -74,7 +74,7 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 | ROCm | 7.2+ (branch custom `rocm-7.2.0`) | **10.1.0** (`pacman`) |
 | LLVM | branch `rocm-7.2.0` | **23.1.5** |
 | Strata Engine + Control | 0.1.74 | **0.1.75.2** |
-| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `k8v4` |
+| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `--kv int8` (rezident 20.480) |
 
 **Patch obligatoriu — Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50):** începând cu engine 0.1.75.1, `engine/src/inkling2/CMakeLists.txt` conectează automat plug-inurile CUDA ori de câte ori `STRATA_ENABLE_CUDA` este activ, ceea ce face ca CMake să țintească componente NVIDIA și **să blocheze compilarea HIP** pe `gfx906`. Poarta ambele condiții `STRATA_ENABLE_CUDA` (liniile ~195 și ~239) cu `AND NOT STRATA_HIP_GFX906`:
 
@@ -101,7 +101,7 @@ Principalele probleme întâmpinate și remediile validate sunt:
 * **Sincronizare Multi-GPU PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
 * **Izolare VRAM:** Placă dedicată NVIDIA GT 730 pentru interfața XFCE4/X11 și `HIP_VISIBLE_DEVICES=0,1` pentru calcul.
 
-> 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](docs/docs/docs/scripts).*
+> 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](scripts/).*
 
 ---
 
