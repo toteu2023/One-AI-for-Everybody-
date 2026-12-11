@@ -43,13 +43,13 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 ## ⚡ Pornire rapidă & rețeta de compilare Strata (`gfx906`)
 
 1. **Instalare pachete de bază (CachyOS / Arch):**
-   ```fish
+   ```bash
    sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx lact python
    sudo usermod -a -G render,video "$USER"
    ```
 
 2. **Compilare Strata cu suport nativ `gfx906`:**
-   ```fish
+   ```bash
    cd ~/Strata
    cmake -S engine -B build-906 -G Ninja \
      -DCMAKE_BUILD_TYPE=Release \
