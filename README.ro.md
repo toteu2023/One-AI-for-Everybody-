@@ -17,6 +17,7 @@
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
 * [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
 * [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
+* [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — patch CMake gata făcut, obligatoriu pentru Strata 0.1.75.1+ pe `gfx906`.
 
 > **O poveste despre cum două plăci Radeon VII (arhitectură `gfx906` / Vega 20, lansate în 2019 cu 16 GB HBM2 și ~1 TB/s lățime de bandă) au fost readuse la viață pentru a rula modele AI locale de până la 98 GB la 34 tok/s pe o stație HP Z440 cu CachyOS.**
 

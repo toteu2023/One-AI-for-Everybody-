@@ -17,6 +17,7 @@
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — A/B optimizations for `llama.cpp` and P2P.
 * [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Strata (`flash_next`) setup and GGUF instructions.
 * [`scripts/`](scripts/) — Shell scripts for Qwen and Gemma on dual Radeon VII.
+* [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — ready-made CMake patch, mandatory for Strata 0.1.75.1+ on `gfx906`.
 
 A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~34 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack, inspired by setups from [Country Boy Computers](https://countryboycomputersbg.com) and [Digital Spaceport](https://youtube.com).
 
