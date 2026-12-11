@@ -10,6 +10,8 @@
 
 > 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `--kv int8`, 20,480 resident tokens). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). All v1 documentation (ROCm 7.2+ / Strata 0.1.74) is kept untouched for compatibility.
 
+> **Compatibility note:** This guide targets the entire **`gfx906`** family — **AMD Radeon VII**, **AMD Instinct MI50** (16 GB or 32 GB HBM2), and **Radeon Pro Vega II** (16 GB or 32 GB HBM2). The Tensile / LLVM `v_dot4_i32_i8` patches, the CUDA-gate CMake patch for Strata 0.1.75.1+, and the HBM2 1000 MHz lock apply identically across these cards. MI50 and Vega II users may need to adjust `HIP_VISIBLE_DEVICES`, power limits, and cooling profiles — see `docs/01-rocm-gfx906-build.md` and `docs/02-llamacpp-tuning-guide.md`.
+
 ## 📂 Repository Structure & Scripts
 
 * 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) — **v2 guide:** ROCm 10.1.0 stack, the mandatory `gfx906` CUDA-gate patch for Strata 0.1.75.1+, ~36 tok/s benchmark.
