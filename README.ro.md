@@ -7,8 +7,11 @@
 
 *Read this in other languages: [🇬🇧 English](README.md)*
 
+> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `k8v4`). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
+
 ## 📂 Structura Repository-ului & Scripturi
 
+* 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) — **ghid v2:** stack ROCm 10.1.0, patch-ul obligatoriu „CUDA gate" pentru `gfx906` la Strata 0.1.75.1+, benchmark ~36 tok/s.
 * [`docs/01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
 * [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
@@ -27,6 +30,7 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 * **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, `fish` shell) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus ceasuri HBM2 fixate la `1000 MHz` prin LACT.
 
 ### 📊 Benchmark-uri Reale
+* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `k8v4` -> **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
 * **Strata (`flash_next`):** `Qwen3.8-Flash-Next` (`UD-IQ4_XS`) la context 65K -> **~34.0 tok/s** (`--layer-split 27`).
 * **llama.cpp (HIP):** `Qwen3.6-27B-MTP` (`Q6_K`) la context 45K -> **30.22 tok/s** (prefill `164.97 tok/s`, `P2P=0`, `SDMA=0`).
 * **llama.cpp (HIP):** `Qwen3.8-27B-UD` (`Q6_K`) la context 45K -> **28.21 – 29.16 tok/s** (`-fa on`, KV cache `Q8_0`).
@@ -60,6 +64,29 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
    ```
 
 > ⚠️ **Service Update Note:** Înainte de a recompila (`ninja -C build-906 strata`), oprește serviciul cu `systemctl --user stop strata.service` ca să nu fie blocat executabilul, apoi repornește-l cu `systemctl --user start strata.service`.
+
+---
+
+## 🆕 v2 — ROCm 10.1.0 + Strata Engine/Control 0.1.75.2 (decembrie 2026)
+
+| Componentă | v1 | v2 |
+|---|---|---|
+| ROCm | 7.2+ (branch custom `rocm-7.2.0`) | **10.1.0** (`pacman`) |
+| LLVM | branch `rocm-7.2.0` | **23.1.5** |
+| Strata Engine + Control | 0.1.74 | **0.1.75.2** |
+| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `k8v4` |
+
+**Patch obligatoriu — Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50):** începând cu engine 0.1.75.1, `engine/src/inkling2/CMakeLists.txt` conectează automat plug-inurile CUDA ori de câte ori `STRATA_ENABLE_CUDA` este activ, ceea ce face ca CMake să țintească componente NVIDIA și **să blocheze compilarea HIP** pe `gfx906`. Poarta ambele condiții `STRATA_ENABLE_CUDA` (liniile ~195 și ~239) cu `AND NOT STRATA_HIP_GFX906`:
+
+```diff
+-if(STRATA_ENABLE_CUDA)
++if(STRATA_ENABLE_CUDA AND NOT STRATA_HIP_GFX906)
+...
+-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cuda/CMakeLists.txt" AND STRATA_ENABLE_CUDA)
++if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cuda/CMakeLists.txt" AND STRATA_ENABLE_CUDA AND NOT STRATA_HIP_GFX906)
+```
+
+Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), apoi recompilează cu rețeta v1 neschimbată (aceleași flaguri `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON`) — patch-urile Tensile, preload-ul custom `rocBLAS 5.2`/`hipBLAS 3.2` și blocarea HBM2 la 1000 MHz rămân la fel ca în v1. Detalii complete: **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**.
 
 ---
 

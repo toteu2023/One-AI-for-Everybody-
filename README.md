@@ -4,9 +4,13 @@
 ![ROCm](https://img.shields.io/badge/ROCm-7.2%2B%20(gfx906)-green)
 ![Kernel](https://img.shields.io/badge/kernel-7.3.6--3--cachyos-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![v2](https://img.shields.io/badge/v2-ROCm%2010.1.0%20%C2%B7%20Strata%200.1.75.2-brightgreen)
+
+> 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `k8v4`). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). All v1 documentation (ROCm 7.2+ / Strata 0.1.74) is kept untouched for compatibility.
 
 ## 📂 Structura Repository-ului & Scripturi
 
+* 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) — **v2 guide:** ROCm 10.1.0 stack, the mandatory `gfx906` CUDA-gate patch for Strata 0.1.75.1+, ~36 tok/s benchmark.
 * [`docs/01-rocm-gfx906-build.md`](docs/docs/docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
 * [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
@@ -39,5 +43,30 @@ cd ~/Strata
 cmake -S engine -B build-906 -G Ninja -DCMAKE_BUILD_TYPE=Release -DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON -DSTRATA_AMD_COMMUNITY_TUNING=ON -DSTRATA_GEOMETRY=flash_next
 ninja -C build-906 strata
 ```
+
+---
+
+## 🆕 v2 — ROCm 10.1.0 + Strata Engine/Control 0.1.75.2 (December 2026)
+
+| Component | v1 | v2 |
+|---|---|---|
+| ROCm | 7.2+ (custom `rocm-7.2.0` branch) | **10.1.0** (`pacman`) |
+| LLVM | `rocm-7.2.0` branch | **23.1.5** |
+| Strata Engine + Control | 0.1.74 | **0.1.75.2** |
+| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `k8v4` |
+
+**Mandatory patch — Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50):** since engine 0.1.75.1, `engine/src/inkling2/CMakeLists.txt` auto-wires the CUDA plug-ins whenever `STRATA_ENABLE_CUDA` is on, which makes CMake try NVIDIA targets and **breaks the HIP build** on `gfx906`. Gate both `STRATA_ENABLE_CUDA` conditions (lines ~195 and ~239) with `AND NOT STRATA_HIP_GFX906`:
+
+```diff
+-if(STRATA_ENABLE_CUDA)
++if(STRATA_ENABLE_CUDA AND NOT STRATA_HIP_GFX906)
+...
+-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cuda/CMakeLists.txt" AND STRATA_ENABLE_CUDA)
++if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cuda/CMakeLists.txt" AND STRATA_ENABLE_CUDA AND NOT STRATA_HIP_GFX906)
+```
+
+Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), then rebuild with the exact v1 recipe (same `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON` flags) — plus Tensile patches, custom `rocBLAS 5.2`/`hipBLAS 3.2` preload and HBM2 1000 MHz lock, all unchanged from v1. Full details: [**v2 guide**](docs/04-v2-rocm10-strata-0175.md).
+
+---
 
 *(For detailed troubleshooting steps regarding Dell 5820 VRM caps, Tensile/LLVM `v_dot4_i32_i8` patches, `libhipblas.so.3` paths, HBM2 1000 MHz clock locking, and complete repository documentation, please refer to the full files in [`docs/`](docs/docs/docs/01-rocm-gfx906-build.md) and [`scripts/`](docs/docs/docs/scripts).)*
