@@ -1,11 +1,12 @@
-# Dual AMD Radeon VII (`gfx906`) Local AI Workstation — ROCm 7.2+, `llama.cpp` & Strata Guide
+# Stație AI locală cu două AMD Radeon VII (`gfx906`) — ghid ROCm 7.2+, `llama.cpp` și Strata
 
-![Platform](https://shields.io)
-![ROCm](https://shields.io)
-![Kernel](https://shields.io)
-![License](https://shields.io)
+![Platform](https://img.shields.io/badge/platform-CachyOS%20%2F%20Arch-blue)
+![ROCm](https://img.shields.io/badge/ROCm-7.2%2B%20(gfx906)-green)
+![Kernel](https://img.shields.io/badge/kernel-7.3.6--3--cachyos-orange)
+![Licență](https://img.shields.io/badge/license-MIT-lightgrey)
+![v2](https://img.shields.io/badge/v2-ROCm%2010.1.0%20%C2%B7%20Strata%200.1.75.2-brightgreen)
 
-*Read this in other languages: [🇬🇧 English](README.md)*
+*Citește această pagină în altă limbă: [🇬🇧 English](README.md)*
 
 > 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `--kv int8`, 20.480 tokeni rezidenți). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
 
@@ -25,20 +26,21 @@
 
 Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort susținut de o lună — incluzând patch-uri în codul Tensile (`v_dot4_i32_i8`), build-uri custom de `rocBLAS 5.2` și `hipBLAS 3.2`, precum și ajustări de BIOS (`Above 4G Decoding`) — a permis obținerea unor performanțe validate în producție:
 
-* **Hardware Stație:** HP Z440 Workstation (BIOS `M60 v02.54`, 06/12/2020), procesor Intel Xeon E5-2690 v4 (14C/28T @ 2.60 GHz, 135W TDP), 128 GB RAM DDR4-2400 ECC, sursă 1000W ATX Full-Bridge.
+* **Hardware stație:** HP Z440 Workstation (BIOS `M60 v02.54`, 06/12/2020), procesor Intel Xeon E5-2690 v4 (14C/28T @ 2.60 GHz, 135W TDP), 128 GB RAM DDR4-2400 ECC, sursă 1000W ATX Full-Bridge.
 * **Configurație GPU:** 2× AMD Radeon VII 16 GB HBM2 (`gfx906`, `HIP_VISIBLE_DEVICES=0,1`) + 1× NVIDIA GeForce GT 730 dedicată exclusiv pentru interfața grafică XFCE4/X11 (eliberând 100% din VRAM-ul HBM2).
-* **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, `fish` shell) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus ceasuri HBM2 fixate la `1000 MHz` prin LACT.
+* **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, shell `fish`) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus ceasuri HBM2 fixate la `1000 MHz` prin LACT.
 
-### 📊 Benchmark-uri Reale
-* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `--kv int8` -> **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
-* **Strata (`flash_next`):** `Qwen3.8-Flash-Next` (`UD-IQ4_XS`) la context 65K -> **~34.0 tok/s** (`--layer-split 27`).
-* **llama.cpp (HIP):** `Qwen3.6-27B-MTP` (`Q6_K`) la context 45K -> **30.22 tok/s** (prefill `164.97 tok/s`, `P2P=0`, `SDMA=0`).
-* **llama.cpp (HIP):** `Qwen3.8-27B-UD` (`Q6_K`) la context 45K -> **28.21 – 29.16 tok/s** (`-fa on`, KV cache `Q8_0`).
-* **llama.cpp (HIP):** `Gemma 4 31B` (`Q4_0`) + `E2B` Draft + Vision la context 32K -> **17.03 – 24.15 tok/s** (`P2P=1`, `SDMA=1`).
+### 📊 Benchmark-uri reale
+
+* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `--kv int8` → **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
+* **Strata (`flash_next`):** `Qwen3.8-Flash-Next` (`UD-IQ4_XS`) la context 65K → **~34.0 tok/s** (`--layer-split 27`).
+* **llama.cpp (HIP):** `Qwen3.6-27B-MTP` (`Q6_K`) la context 45K → **30.22 tok/s** (prefill `164.97 tok/s`, `P2P=0`, `SDMA=0`).
+* **llama.cpp (HIP):** `Qwen3.8-27B-UD` (`Q6_K`) la context 45K → **28.21 – 29.16 tok/s** (`-fa on`, KV cache `Q8_0`).
+* **llama.cpp (HIP):** `Gemma 4 31B` (`Q4_0`) + draft `E2B` + Vision la context 32K → **17.03 – 24.15 tok/s** (`P2P=1`, `SDMA=1`).
 
 ---
 
-## ⚡ Quick Start & Rețeta de Build Strata (`gfx906`)
+## ⚡ Pornire rapidă & rețeta de compilare Strata (`gfx906`)
 
 1. **Instalare pachete de bază (CachyOS / Arch):**
    ```fish
@@ -63,7 +65,7 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
    ninja -C build-906 strata
    ```
 
-> ⚠️ **Service Update Note:** Înainte de a recompila (`ninja -C build-906 strata`), oprește serviciul cu `systemctl --user stop strata.service` ca să nu fie blocat executabilul, apoi repornește-l cu `systemctl --user start strata.service`.
+> ⚠️ **Notă privind serviciul:** înainte de a recompila (`ninja -C build-906 strata`), oprește serviciul cu `systemctl --user stop strata.service` ca să nu fie blocat executabilul, apoi repornește-l cu `systemctl --user start strata.service`.
 
 ---
 
@@ -90,16 +92,16 @@ Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.pat
 
 ---
 
-## 🛠️ Sinteza lecțiilor de Troubleshooting
+## 🛠️ Sinteza lecțiilor de depanare
 
 Principalele probleme întâmpinate și remediile validate sunt:
-* **Limitare putere / Thermal Throttling:** Migrare de la Dell Precision 5820 (plafon VRM 120W) la HP Z440 (135W Xeon E5-2690 v4 + sursă 1000W).
-* **Adresare 3 GPU în BIOS:** Actualizare la BIOS `M60 v02.54` (06/12/2020) și activare *Above 4G Decoding*.
-* **Erori Assembler LLVM (`v_dot4_i32_i8`):** Aplicare de patch-uri `sed` pe scripturile `Tensile/Components/MAC_I8X4.py` și `Tensile/Code.py` (din `--branch rocm-7.2.0`) înainte de build.
-* **Librării lipsă (`libhipblas.so.3` după `sudo`):** Înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rularea `sudo ldconfig`.
-* **Stabilitate HBM2:** Fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
-* **Sincronizare Multi-GPU PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
-* **Izolare VRAM:** Placă dedicată NVIDIA GT 730 pentru interfața XFCE4/X11 și `HIP_VISIBLE_DEVICES=0,1` pentru calcul.
+* **Limitare de putere / thermal throttling:** migrare de la Dell Precision 5820 (plafon VRM 120W) la HP Z440 (135W Xeon E5-2690 v4 + sursă 1000W).
+* **Adresare 3 GPU în BIOS:** actualizare la BIOS `M60 v02.54` (06/12/2020) și activare *Above 4G Decoding*.
+* **Erori de assembler LLVM (`v_dot4_i32_i8`):** aplicare de patch-uri `sed` pe scripturile `Tensile/Components/MAC_I8X4.py` și `Tensile/Code.py` (din `--branch rocm-7.2.0`) înainte de build.
+* **Librării lipsă (`libhipblas.so.3` după `sudo`):** înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rulat `sudo ldconfig`.
+* **Stabilitate HBM2:** fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
+* **Sincronizare multi-GPU pe PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
+* **Izolare VRAM:** placă dedicată NVIDIA GT 730 pentru interfața XFCE4/X11 și `HIP_VISIBLE_DEVICES=0,1` pentru calcul.
 
 > 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](scripts/).*
 
@@ -108,16 +110,16 @@ Principalele probleme întâmpinate și remediile validate sunt:
 ## ⚠️ Note importante de hardware & portabilitate
 
 1. **Setări BIOS obligatorii (3 GPU / 32 GB VRAM):** BIOS `M60 v02.54` sau mai nou, **Above 4G Decoding** activat, sloturi PCIe setate pe **Gen 3 (x16 + x16)** și ASPM power saving dezactivat.
-2. **ROCm Stock vs. Custom `rocBLAS`:**
-   * **`llama.cpp` only:** Poate rula direct cu pachetele standard `rocm-hip-sdk`, `hipblas` și `rocblas` din `pacman` (`-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx906`).
-   * **Strata (`flash_next`) & viteză maximă la prefill:** Necesită build-ul custom `rocBLAS 5.2` + `hipBLAS 3.2` din branch-ul `rocm-7.2.0` cu patch-ul `v_dot4_i32_i8`.
-3. **Căi locale:** Scripturile și ghidurile folosesc căile de test (`/home/dan/rocblas-custom/lib` pentru Strata, `/mnt/Stocare/rocm/lib` pentru `llama.cpp` și `/mnt/modele` pentru greutățile NVMe). Adaptează aceste căi la sistemul tău înainte de rulare.
+2. **ROCm standard vs. `rocBLAS` custom:**
+   * **Doar `llama.cpp`:** poate rula direct cu pachetele standard `rocm-hip-sdk`, `hipblas` și `rocblas` din `pacman` (`-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx906`).
+   * **Strata (`flash_next`) & viteză maximă la prefill:** necesită build-ul custom `rocBLAS 5.2` + `hipBLAS 3.2` din branch-ul `rocm-7.2.0` cu patch-ul `v_dot4_i32_i8`.
+3. **Căi locale:** scripturile și ghidurile folosesc căile de test (`/home/dan/rocblas-custom/lib` pentru Strata, `/mnt/Stocare/rocm/lib` pentru `llama.cpp` și `/mnt/modele` pentru greutățile de pe NVMe). Adaptează aceste căi la sistemul tău înainte de rulare.
 
 ---
 
-## 🙏 Credits & Acknowledgments
+## 🙏 Mulțumiri & recunoștință
 
-* **[Country Boy Computers](https://countryboycomputersbg.com)** — Budget AI-Build Challenge & [inspirația stației HP Z440](https://youtube.com).
-* **[Digital Spaceport](https://youtube.com)** — Teste și benchmark-uri cu [`Strata` & `Qwen 3.8 Flash Next`](https://youtube.com).
-* **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — Motoarele de inferență open-source.
-* **Comunitatea ROCm / `gfx906`** — Patch-urile Tensile `v_dot4_i32_i8` și optimizările pentru Vega 20.
+* **[Country Boy Computers](https://countryboycomputersbg.com)** — provocarea „Budget AI-Build Challenge" și [inspirația stației HP Z440](https://youtube.com).
+* **[Digital Spaceport](https://youtube.com)** — teste și benchmark-uri cu [`Strata` și `Qwen 3.8 Flash Next`](https://youtube.com).
+* **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — motoarele de inferență open-source.
+* **Comunitatea ROCm / `gfx906`** — patch-urile Tensile `v_dot4_i32_i8` și optimizările pentru Vega 20.

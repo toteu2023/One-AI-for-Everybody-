@@ -6,17 +6,17 @@
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 ![v2](https://img.shields.io/badge/v2-ROCm%2010.1.0%20%C2%B7%20Strata%200.1.75.2-brightgreen)
 
+*Read this in other languages: [🇷🇴 Română](README.ro.md)*
+
 > 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `--kv int8`, 20,480 resident tokens). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). All v1 documentation (ROCm 7.2+ / Strata 0.1.74) is kept untouched for compatibility.
 
-## 📂 Structura Repository-ului & Scripturi
+## 📂 Repository Structure & Scripts
 
 * 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) — **v2 guide:** ROCm 10.1.0 stack, the mandatory `gfx906` CUDA-gate patch for Strata 0.1.75.1+, ~36 tok/s benchmark.
-* [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
-* [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
-* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
-* [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
-
-*Read this in other languages: [🇷🇴 Română](README.ro.md)*
+* [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Tensile patch guide, custom builds and `gfx906`.
+* [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — A/B optimizations for `llama.cpp` and P2P.
+* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Strata (`flash_next`) setup and GGUF instructions.
+* [`scripts/`](scripts/) — Shell scripts for Qwen and Gemma on dual Radeon VII.
 
 A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~34 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack, inspired by setups from [Country Boy Computers](https://countryboycomputersbg.com) and [Digital Spaceport](https://youtube.com).
 
