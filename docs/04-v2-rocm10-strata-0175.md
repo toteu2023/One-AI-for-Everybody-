@@ -101,7 +101,7 @@ Verificare: `~/Strata/build-906/strata --version` → `strata 0.1.75.2`.
 
 ## 4. Benchmark v2 masurat
 
-* **Strata 0.1.75.2 (HIP, dual Radeon VII 32 GB HBM2):** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache **`--kv int8`** cu `--kv-resident 20480`, `--layer-split 27`, MTP spec `4` → **~36 tok/s** (vs. ~34 tok/s @ 65K in v1 — engine nou + 2x context, KV `int8`, cu castig net de ~6%).
+* **Strata 0.1.75.2 (HIP, dual Radeon VII 32 GB HBM2):** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache **`--kv k8v4`** cu `--kv-resident 20480`, `--layer-split 27`, MTP spec `4` → **~36 tok/s** (vs. ~34 tok/s @ 65K in v1 — engine nou + 2x context, KV `k8v4`, cu castig net de ~6%).
 
 Configurare de rulare reala (din `~/strata-models/strata-qwen38-radeon7-128k.json`, calea de test):
 
@@ -111,7 +111,7 @@ Configurare de rulare reala (din `~/strata-models/strata-qwen38-radeon7-128k.jso
 --ple-gguf .../Qwen3.8-Flash-Next-UD-IQ4_XS-00004-of-00004.gguf
 --expert-profile /mnt/modele/qwen38-iq4xs-pack/profile.bin
 --layer-split 27 --split-device 1
---kv int8 --kv-resident 20480
+--kv k8v4 --kv-resident 20480
 --mmap-experts --spec 4 --spec-min-p 0.5
 --prefill 4096 --max-context 131072
 ```
