@@ -99,4 +99,13 @@ Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patc
 
 ---
 
+## 🙏 Acknowledgments & Gratitude
+
+* **[Country Boy Computers](https://countryboycomputersbg.com)** — the "Budget AI-Build Challenge" and [the inspiration for the HP Z440 build](https://youtube.com).
+* **[Digital Spaceport](https://youtube.com)** — testing and benchmarks with [`Strata` and `Qwen 3.8 Flash Next`](https://youtube.com).
+* **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — the open-source inference engines.
+* **The ROCm / `gfx906` community** — the Tensile `v_dot4_i32_i8` patches and the Vega 20 optimizations.
+
+---
+
 *(For detailed troubleshooting steps regarding Dell 5820 VRM caps, Tensile/LLVM `v_dot4_i32_i8` patches, `libhipblas.so.3` paths, HBM2 1000 MHz clock locking, and complete repository documentation, please refer to the full files in [`docs/`](docs/) and [`scripts/`](scripts/).)*
