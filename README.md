@@ -8,7 +8,7 @@
 
 *Read this in other languages: [🇷🇴 Română](README.ro.md)*
 
-> 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `--kv int8`, 20,480 resident tokens). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). All v1 documentation (ROCm 7.2+ / Strata 0.1.74) is kept untouched for compatibility.
+> 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `--kv k8v4`, 20,480 resident tokens). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). All v1 documentation (ROCm 7.2+ / Strata 0.1.74) is kept untouched for compatibility.
 
 > **Compatibility note:** This guide targets the entire **`gfx906`** family — **AMD Radeon VII**, **AMD Instinct MI50** (16 GB or 32 GB HBM2), and **Radeon Pro Vega II** (16 GB or 32 GB HBM2). The Tensile / LLVM `v_dot4_i32_i8` patches, the CUDA-gate CMake patch for Strata 0.1.75.1+, and the HBM2 1000 MHz lock apply identically across these cards. MI50 and Vega II users may need to adjust `HIP_VISIBLE_DEVICES`, power limits, and cooling profiles — see `docs/01-rocm-gfx906-build.md` and `docs/02-llamacpp-tuning-guide.md`.
 
@@ -30,7 +30,7 @@ A complete, reproducible engineering guide and production script collection for 
 * **Workstation:** HP Z440 Workstation (BIOS `M60 v02.54` — pinned, **do not update**, see notes below), Intel Xeon E5-2690 v4 (14C/28T, 135W), 128 GB DDR4-2400 ECC LRDIMM.
 * **Compute GPUs:** 2 × AMD Radeon VII 16 GB HBM2 (`gfx906` / Vega 20, `HIP_VISIBLE_DEVICES=0,1`).
 * **Display GPU:** 1 × NVIDIA GeForce GT 730 *(isolates XFCE4/X11 to keep 100% HBM2 VRAM free for AI)*.
-* **Storage & OS:** CachyOS x86_64 (`7.3.6-3-cachyos`), SATA SSD for system/builds, PCIe 3.0 x4 NVMe (`/mnt/modele`) for packed MoE weights.
+* **Storage & OS:** CachyOS x86_64 (`7.3.6-3-cachyos`), SATA SSD for system/builds, PCIe 3.0 x4 NVMe (`/mnt/modele`) for packed MoE weights, and a 125.7 GiB `zram0` compressed-RAM swap (CachyOS default).
 
 ---
 
@@ -68,7 +68,7 @@ ninja -C build-906 strata
 | ROCm | 7.2+ (custom `rocm-7.2.0` branch) | **10.1.0** (`pacman`) |
 | LLVM | `rocm-7.2.0` branch | **23.1.5** |
 | Strata Engine + Control | 0.1.74 | **0.1.75.2** |
-| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `--kv int8` (resident 20,480) |
+| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `--kv k8v4` (resident 20,480) |
 
 **Mandatory patch — Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50):** since engine 0.1.75.1, `engine/src/inkling2/CMakeLists.txt` auto-wires the CUDA plug-ins whenever `STRATA_ENABLE_CUDA` is on, which makes CMake try NVIDIA targets and **breaks the HIP build** on `gfx906`. Gate both `STRATA_ENABLE_CUDA` conditions (lines ~195 and ~239) with `AND NOT STRATA_HIP_GFX906`:
 

@@ -8,7 +8,7 @@
 
 *Citește această pagină în altă limbă: [🇬🇧 English](README.md)*
 
-> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `--kv int8`, 20.480 tokeni rezidenți). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
+> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `--kv k8v4`, 20.480 tokeni rezidenți). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
 
 > **Notă de compatibilitate:** Acest ghid vizează întreaga familie **`gfx906`** — **AMD Radeon VII**, **AMD Instinct MI50** (16 GB sau 32 GB HBM2) și **Radeon Pro Vega II** (16 GB sau 32 GB HBM2). Patch-urile Tensile / LLVM `v_dot4_i32_i8`, patch-ul CMake „CUDA gate" pentru Strata 0.1.75.1+ și blocarea HBM2 la 1000 MHz se aplică identic pe toate aceste plăci. Utilizatorii de MI50 și Vega II pot fi nevoiți să ajusteze `HIP_VISIBLE_DEVICES`, limitele de putere și profilele de răcire — vezi `docs/01-rocm-gfx906-build.md` și `docs/02-llamacpp-tuning-guide.md`.
 
@@ -31,11 +31,11 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 
 * **Hardware stație:** HP Z440 Workstation (BIOS `M60 v02.54`, 06/12/2020 — blocat, **nu actualiza**, vezi notele de mai jos), procesor Intel Xeon E5-2690 v4 (14C/28T @ 2.60 GHz, 135W TDP), 128 GB RAM DDR4-2400 ECC, sursă 1000W ATX Full-Bridge.
 * **Configurație GPU:** 2× AMD Radeon VII 16 GB HBM2 (`gfx906`, `HIP_VISIBLE_DEVICES=0,1`) + 1× NVIDIA GeForce GT 730 dedicată exclusiv pentru interfața grafică XFCE4/X11 (eliberând 100% din VRAM-ul HBM2).
-* **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, shell `fish`) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus ceasuri HBM2 fixate la `1000 MHz` prin LACT.
+* **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, shell `fish`) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus swap în RAM comprimat `zram0` de 125,7 GiB (implicit CachyOS) și ceasuri HBM2 fixate la `1000 MHz` prin LACT.
 
 ### 📊 Benchmark-uri reale
 
-* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `--kv int8` → **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
+* 🆕 **v2 — Strata 0.1.75.2:** `Qwen3.8-Flash-Next-UD-IQ4_XS` la context **131.072** tokeni, KV cache `--kv k8v4` → **~36 tok/s** (`--layer-split 27`, MTP spec `4`).
 * **Strata (`flash_next`):** `Qwen3.8-Flash-Next` (`UD-IQ4_XS`) la context 65K → **~34.0 tok/s** (`--layer-split 27`).
 * **llama.cpp (HIP):** `Qwen3.6-27B-MTP` (`Q6_K`) la context 45K → **30.22 tok/s** (prefill `164.97 tok/s`, `P2P=0`, `SDMA=0`).
 * **llama.cpp (HIP):** `Qwen3.8-27B-UD` (`Q6_K`) la context 45K → **28.21 – 29.16 tok/s** (`-fa on`, KV cache `Q8_0`).
@@ -79,7 +79,7 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 | ROCm | 7.2+ (branch custom `rocm-7.2.0`) | **10.1.0** (`pacman`) |
 | LLVM | branch `rocm-7.2.0` | **23.1.5** |
 | Strata Engine + Control | 0.1.74 | **0.1.75.2** |
-| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `--kv int8` (rezident 20.480) |
+| `Qwen3.8-Flash-Next-UD-IQ4_XS` | ~34 tok/s @ 65K ctx | **~36 tok/s @ 131K ctx**, KV `--kv k8v4` (rezident 20.480) |
 
 **Patch obligatoriu — Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50):** începând cu engine 0.1.75.1, `engine/src/inkling2/CMakeLists.txt` conectează automat plug-inurile CUDA ori de câte ori `STRATA_ENABLE_CUDA` este activ, ceea ce face ca CMake să țintească componente NVIDIA și **să blocheze compilarea HIP** pe `gfx906`. Poarta ambele condiții `STRATA_ENABLE_CUDA` (liniile ~195 și ~239) cu `AND NOT STRATA_HIP_GFX906`:
 
