@@ -80,7 +80,7 @@ Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patc
 ## 🛠️ Debugging Lessons Summary
 
 * **Power limit / thermal throttling:** migrated from Dell Precision 5820 (120 W VRM ceiling) to HP Z440 (135 W Xeon E5-2690 v4 + 1000 W PSU).
-* **Strict BIOS version (M60 v02.54):** stay on the exact tested revision (2020-06-12) with *Above 4G Decoding* enabled. Newer HP Z440 BIOS revisions can break PCIe mapping with 3 GPUs (2× Radeon VII + GT 730) and prevent boot.
+* **Strict BIOS version (M60 v02.54):** stay on the exact tested revision (2020-06-12) with *Above 4G Decoding* enabled. Newer BIOS revisions can break PCIe mapping with 3 GPUs (2× Radeon VII + GT 730) and prevent boot — confirmed on both tested workstations (HP Z440 and Dell Precision 5820), which is why each setup records its last-known-good BIOS version explicitly.
 * **Display GPU compatibility (GT 730 2 GB vs. Radeon Pro WX2100):** use the NVIDIA GT 730 (2 GB) for video output. Testing an AMD Radeon Pro WX2100 as the third card locked the system at boot (BAR/ROM address conflict between three AMD GPUs).
 * **Safe POST initialization:** connect a keyboard on the PS/2 port and a low-resolution HD monitor (e.g. 720p / 1366×768) to the GT 730. This avoids USB enumeration errors and EDID/GOP negotiation issues when booting with 32 GB of HBM2 VRAM mapped in BIOS.
 * **LLVM assembler errors (`v_dot4_i32_i8`):** apply `sed` patches to `Tensile/Components/MAC_I8X4.py` and `Tensile/Code.py` (from `--branch rocm-7.2.0`) before building.

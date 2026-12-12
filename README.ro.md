@@ -99,7 +99,7 @@ Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.pat
 
 Principalele probleme întâmpinate și remediile validate sunt:
 * **Limitare de putere / thermal throttling:** migrare de la Dell Precision 5820 (plafon VRM 120W) la HP Z440 (135W Xeon E5-2690 v4 + sursă 1000W).
-* **Versiune strictă de BIOS (M60 v02.54):** rămâi exact la versiunea testată (06/12/2020) cu *Above 4G Decoding* activ. Reviziile mai noi de BIOS pentru HP Z440 pot strica maparea PCIe la 3 GPU-uri (2× Radeon VII + GT 730) și blochează pornirea.
+* **Versiune strictă de BIOS (M60 v02.54):** rămâi exact la versiunea testată (06/12/2020) cu *Above 4G Decoding* activ. Reviziile mai noi de BIOS pot strica maparea PCIe la 3 GPU-uri (2× Radeon VII + GT 730) și blochează pornirea — problemă confirmată pe ambele stații testate (HP Z440 și Dell Precision 5820), de aceea fiecare setup își consemnează explicit versiunea de BIOS last-known-good.
 * **Erori de assembler LLVM (`v_dot4_i32_i8`):** aplicare de patch-uri `sed` pe scripturile `Tensile/Components/MAC_I8X4.py` și `Tensile/Code.py` (din `--branch rocm-7.2.0`) înainte de build.
 * **Librării lipsă (`libhipblas.so.3` după `sudo`):** înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rulat `sudo ldconfig`.
 * **Stabilitate HBM2:** fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
