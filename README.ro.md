@@ -98,14 +98,13 @@ Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.pat
 ## 🛠️ Sinteza lecțiilor de depanare
 
 Principalele probleme întâmpinate și remediile validate sunt:
-* **Limitare de putere / thermal throttling:** migrare de la Dell Precision 5820 (plafon VRM 120W) la HP Z440 (135W Xeon E5-2690 v4 + sursă 1000W).
-* **Versiune strictă de BIOS (M60 v02.54):** rămâi exact la versiunea testată (06/12/2020) cu *Above 4G Decoding* activ. Reviziile mai noi de BIOS pot strica maparea PCIe la 3 GPU-uri (2× Radeon VII + GT 730) și blochează pornirea — problemă confirmată pe ambele stații testate (HP Z440 și Dell Precision 5820), de aceea fiecare setup își consemnează explicit versiunea de BIOS last-known-good.
+* **Limitare de putere & revizie placă de bază (Dell 5820 → HP Z440):** reviziile mai vechi ale plăcii de bază Dell Precision 5820 au un plafon de 120W TDP (nu pornesc cu Xeon W-2235 sau procesoare mai mari). Migrarea pe **HP Z440** (Xeon E5-2690 v4 @ 135W TDP, 128 GB ECC, sursă 1000W) a eliminat complet această limitare.
+* **Versiune strictă de BIOS și mapare BAR/MMIO:** pe Dell 5820 a funcționat doar **BIOS 2.41.0** (upgrade-ul la **2.50.2** a blocat boot-ul cu 3 GPU din cauza setărilor ascunse de Resizable BAR / MMIO), iar pe HP Z440 trebuie păstrat strict **BIOS M60 v02.54 (06/12/2020)** cu *Above 4G Decoding* activ.
 * **Erori de assembler LLVM (`v_dot4_i32_i8`):** aplicare de patch-uri `sed` pe scripturile `Tensile/Components/MAC_I8X4.py` și `Tensile/Code.py` (din `--branch rocm-7.2.0`) înainte de build.
 * **Librării lipsă (`libhipblas.so.3` după `sudo`):** înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rulat `sudo ldconfig`.
 * **Stabilitate HBM2:** fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
 * **Sincronizare multi-GPU pe PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
-* **Compatibilitate placă de afișaj (GT 730 2GB vs. Radeon Pro WX2100):** folosește NVIDIA GT 730 (2 GB) pentru ieșirea video. Testele cu AMD Radeon Pro WX2100 ca a treia placă au dus la blocarea sistemului la boot (conflict de adresare BAR/ROM între trei GPU-uri AMD).
-* **Inițializare POST sigură:** conectează o tastatură pe port PS/2 și un monitor cu rezoluție HD mică (ex. 720p/1366×768) pe GT 730. Asta evită erorile de enumerare USB și problemele de negociere EDID/GOP la pornirea cu 32 GB VRAM HBM2 mapați în BIOS.
+* **Placă de afișaj dedicată (`GT 730 2GB` vs. `Radeon Pro WX 2100`):** folosirea unei a treia plăci AMD (`Radeon Pro WX 2100`) alături de cele două Radeon VII blochează pornirea sistemului (conflict Option ROM / driver `amdgpu`). Soluția stabilă este **NVIDIA GT 730 2GB (GK208B)** cu driverul `nvidia-470xx-dkms` în sesiune **X11**, plus tastatură **PS/2** și monitor **HD mic** pentru o inițializare POST fără erori.
 
 > 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](scripts/).*
 

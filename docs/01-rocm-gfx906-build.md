@@ -113,3 +113,13 @@ sudo ldconfig
 
 * **LACT Cooling Control:** Use **LACT** with an aggressive fan curve and continuously monitor **Junction temperature** to prevent HBM2 overheating and thermal throttling under sustained 45K–65K context loads.
 * **1000 MHz MCLK Lock:** Locking `power_dpm_force_performance_level` to `manual` and `hbm2_clock_table` to `1000` stops dynamic clock shifts that cause voltage-drop panics on sensitive Hynix HBM2 controllers.
+
+---
+
+## 5. Platform Migration Notes — Dell Precision 5820 → HP Z440
+
+This stack was originally validated on a Dell Precision 5820 before moving to the HP Z440. The hardware findings that drove the migration:
+
+* **Motherboard revision TDP cap (120 W):** older Dell Precision 5820 motherboard revisions refuse CPUs above 120 W TDP (no boot with Xeon W-2235 or higher). The HP Z440 accepts the 135 W Xeon E5-2690 v4 with 128 GB ECC and a 1000 W PSU, removing the ceiling entirely.
+* **BIOS BAR/MMIO mapping breakage:** the Dell 5820 only booted reliably on BIOS **2.41.0** — the **2.50.2** update bricked boot with 3 GPUs. Newer workstation BIOS revisions (Dell 5820 / HP Z440) silently change the default PCIe memory-space mapping (Resizable BAR / Above 4G MMIO, an option hidden from the standard BIOS menus). With 2 × 16 GB HBM2 cards (32 GB total VRAM), the addressing window exceeds the default mapping and POST hangs. Keep the Dell on 2.41.0 and the HP Z440 strictly on **M60 v02.54 (2020-06-12)** with *Above 4G Decoding* enabled — always record the last-known-good BIOS version per setup.
+* **Mixed AMD display-card conflict (Option ROM):** mixing three AMD GPUs from different generations/architectures (2 × Vega 20 + 1 × Polaris `Radeon Pro WX 2100`) creates Option ROM / `amdgpu` initialization conflicts at boot. An old NVIDIA display card (GT 730, GK208B, `nvidia-470xx-dkms` driver, X11 session) cleanly separates the display stack from the ROCm/HIP stack. For reliable POST with 32 GB of mapped HBM2, use a PS/2 keyboard and a low-resolution HD monitor on the GT 730.
