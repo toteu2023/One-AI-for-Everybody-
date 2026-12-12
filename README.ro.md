@@ -122,7 +122,7 @@ Principalele probleme întâmpinate și remediile validate sunt:
 
 ## 🙏 Mulțumiri & recunoștință
 
-* **[Country Boy Computers](https://countryboycomputersbg.com)** — provocarea „Budget AI-Build Challenge" și [inspirația stației HP Z440](https://youtube.com).
-* **[Digital Spaceport](https://youtube.com)** — teste și benchmark-uri cu [`Strata` și `Qwen 3.8 Flash Next`](https://youtube.com).
-* **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — motoarele de inferență open-source.
+* **[Country Boy Computers](https://countryboycomputersbg.com)** — provocarea [„Budget AI-Build Challenge"](https://countryboycomputersbg.com/budget-ai-build-challenge/) și [inspirația stației HP Z440](https://www.youtube.com/@CountryBoyComputers).
+* **[Digital Spaceport](https://www.youtube.com/@DigitalSpaceport)** — teste și benchmark-uri cu [`Strata` și `Qwen 3.8 Flash Next`](https://www.youtube.com/@DigitalSpaceport).
+* **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — motoarele de inferență open-source.
 * **Comunitatea ROCm / `gfx906`** — patch-urile Tensile `v_dot4_i32_i8` și optimizările pentru Vega 20.

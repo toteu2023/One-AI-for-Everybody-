@@ -21,7 +21,7 @@
 * [`scripts/`](scripts/) — Shell scripts for Qwen and Gemma on dual Radeon VII.
 * [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — ready-made CMake patch, mandatory for Strata 0.1.75.1+ on `gfx906`.
 
-A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~34 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack, inspired by setups from [Country Boy Computers](https://countryboycomputersbg.com) and [Digital Spaceport](https://youtube.com).
+A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~34 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack, inspired by setups from [Country Boy Computers](https://countryboycomputersbg.com) and [Digital Spaceport](https://www.youtube.com/@DigitalSpaceport).
 
 ---
 
@@ -108,9 +108,9 @@ Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patc
 
 ## 🙏 Acknowledgments & Gratitude
 
-* **[Country Boy Computers](https://countryboycomputersbg.com)** — the "Budget AI-Build Challenge" and [the inspiration for the HP Z440 build](https://youtube.com).
-* **[Digital Spaceport](https://youtube.com)** — testing and benchmarks with [`Strata` and `Qwen 3.8 Flash Next`](https://youtube.com).
-* **[Niko1221/Strata](https://github.com)** & **[ggml-org/llama.cpp](https://github.com)** — the open-source inference engines.
+* **[Country Boy Computers](https://countryboycomputersbg.com)** — the ["Budget AI-Build Challenge"](https://countryboycomputersbg.com/budget-ai-build-challenge/) and [the inspiration for the HP Z440 build](https://www.youtube.com/@CountryBoyComputers).
+* **[Digital Spaceport](https://www.youtube.com/@DigitalSpaceport)** — testing and benchmarks with [`Strata` and `Qwen 3.8 Flash Next`](https://www.youtube.com/@DigitalSpaceport).
+* **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — the open-source inference engines.
 * **The ROCm / `gfx906` community** — the Tensile `v_dot4_i32_i8` patches and the Vega 20 optimizations.
 
 ---
