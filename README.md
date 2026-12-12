@@ -45,12 +45,19 @@ sudo usermod -a -G render,video "$USER"
 cd ~/Strata
 cmake -S engine -B build-906 -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
+  -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
   -DGPU_TARGETS="gfx906;gfx906" \
   -DSTRATA_HIP_GFX906=ON \
   -DSTRATA_AMD_COMMUNITY_TUNING=ON \
+  -DSTRATA_NATIVE_EXPERTS=ON \
+  -DSTRATA_OWN_CPU_QUANT=ON \
+  -DSTRATA_Q6K_EXPERTS=ON \
   -DSTRATA_GEOMETRY=flash_next
 ninja -C build-906 strata
 ```
+
+> ⚠️ **Service note:** before recompiling (`ninja -C build-906 strata`), stop the service with `systemctl --user stop strata.service` so the active executable isn't locked (Ninja can't overwrite a running binary), then restart it with `systemctl --user start strata.service`.
 
 ---
 
