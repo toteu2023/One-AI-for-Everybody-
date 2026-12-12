@@ -29,7 +29,7 @@
 
 Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort susținut de o lună — incluzând patch-uri în codul Tensile (`v_dot4_i32_i8`), build-uri custom de `rocBLAS 5.2` și `hipBLAS 3.2`, precum și ajustări de BIOS (`Above 4G Decoding`) — a permis obținerea unor performanțe validate în producție:
 
-* **Hardware stație:** HP Z440 Workstation (BIOS `M60 v02.54`, 06/12/2020), procesor Intel Xeon E5-2690 v4 (14C/28T @ 2.60 GHz, 135W TDP), 128 GB RAM DDR4-2400 ECC, sursă 1000W ATX Full-Bridge.
+* **Hardware stație:** HP Z440 Workstation (BIOS `M60 v02.54`, 06/12/2020 — blocat, **nu actualiza**, vezi notele de mai jos), procesor Intel Xeon E5-2690 v4 (14C/28T @ 2.60 GHz, 135W TDP), 128 GB RAM DDR4-2400 ECC, sursă 1000W ATX Full-Bridge.
 * **Configurație GPU:** 2× AMD Radeon VII 16 GB HBM2 (`gfx906`, `HIP_VISIBLE_DEVICES=0,1`) + 1× NVIDIA GeForce GT 730 dedicată exclusiv pentru interfața grafică XFCE4/X11 (eliberând 100% din VRAM-ul HBM2).
 * **Stocare și OS:** CachyOS (kernel `7.3.6-3-cachyos`, shell `fish`) cu sistemul pe SSD SATA (`btrfs`) și greutăți MoE pe NVMe PCIe 3.0 x4 (`/mnt/modele`, `ext4`), plus ceasuri HBM2 fixate la `1000 MHz` prin LACT.
 
@@ -99,12 +99,13 @@ Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.pat
 
 Principalele probleme întâmpinate și remediile validate sunt:
 * **Limitare de putere / thermal throttling:** migrare de la Dell Precision 5820 (plafon VRM 120W) la HP Z440 (135W Xeon E5-2690 v4 + sursă 1000W).
-* **Adresare 3 GPU în BIOS:** actualizare la BIOS `M60 v02.54` (06/12/2020) și activare *Above 4G Decoding*.
+* **Versiune strictă de BIOS (M60 v02.54):** rămâi exact la versiunea testată (06/12/2020) cu *Above 4G Decoding* activ. Reviziile mai noi de BIOS pentru HP Z440 pot strica maparea PCIe la 3 GPU-uri (2× Radeon VII + GT 730) și blochează pornirea.
 * **Erori de assembler LLVM (`v_dot4_i32_i8`):** aplicare de patch-uri `sed` pe scripturile `Tensile/Components/MAC_I8X4.py` și `Tensile/Code.py` (din `--branch rocm-7.2.0`) înainte de build.
 * **Librării lipsă (`libhipblas.so.3` după `sudo`):** înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rulat `sudo ldconfig`.
 * **Stabilitate HBM2:** fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
 * **Sincronizare multi-GPU pe PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
-* **Izolare VRAM:** placă dedicată NVIDIA GT 730 pentru interfața XFCE4/X11 și `HIP_VISIBLE_DEVICES=0,1` pentru calcul.
+* **Compatibilitate placă de afișaj (GT 730 2GB vs. Radeon Pro WX2100):** folosește NVIDIA GT 730 (2 GB) pentru ieșirea video. Testele cu AMD Radeon Pro WX2100 ca a treia placă au dus la blocarea sistemului la boot (conflict de adresare BAR/ROM între trei GPU-uri AMD).
+* **Inițializare POST sigură:** conectează o tastatură pe port PS/2 și un monitor cu rezoluție HD mică (ex. 720p/1366×768) pe GT 730. Asta evită erorile de enumerare USB și problemele de negociere EDID/GOP la pornirea cu 32 GB VRAM HBM2 mapați în BIOS.
 
 > 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](scripts/).*
 
@@ -112,7 +113,7 @@ Principalele probleme întâmpinate și remediile validate sunt:
 
 ## ⚠️ Note importante de hardware & portabilitate
 
-1. **Setări BIOS obligatorii (3 GPU / 32 GB VRAM):** BIOS `M60 v02.54` sau mai nou, **Above 4G Decoding** activat, sloturi PCIe setate pe **Gen 3 (x16 + x16)** și ASPM power saving dezactivat.
+1. **Setări BIOS obligatorii (3 GPU / 32 GB VRAM):** folosește strict BIOS `M60 v02.54` (06/12/2020) — versiunile mai noi au cauzat probleme de boot cu 3 GPU-uri. Activează **Above 4G Decoding**, setează sloturile pe **PCIe Gen 3 (x16 + x16)** și dezactivează ASPM.
 2. **ROCm standard vs. `rocBLAS` custom:**
    * **Doar `llama.cpp`:** poate rula direct cu pachetele standard `rocm-hip-sdk`, `hipblas` și `rocblas` din `pacman` (`-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx906`).
    * **Strata (`flash_next`) & viteză maximă la prefill:** necesită build-ul custom `rocBLAS 5.2` + `hipBLAS 3.2` din branch-ul `rocm-7.2.0` cu patch-ul `v_dot4_i32_i8`.

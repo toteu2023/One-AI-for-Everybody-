@@ -27,7 +27,7 @@ A complete, reproducible engineering guide and production script collection for 
 
 ## 🖥️ Workstation Hardware & OS Stack
 
-* **Workstation:** HP Z440 Workstation (`M60 v02.54`), Intel Xeon E5-2690 v4 (14C/28T, 135W), 128 GB DDR4-2400 ECC LRDIMM.
+* **Workstation:** HP Z440 Workstation (BIOS `M60 v02.54` — pinned, **do not update**, see notes below), Intel Xeon E5-2690 v4 (14C/28T, 135W), 128 GB DDR4-2400 ECC LRDIMM.
 * **Compute GPUs:** 2 × AMD Radeon VII 16 GB HBM2 (`gfx906` / Vega 20, `HIP_VISIBLE_DEVICES=0,1`).
 * **Display GPU:** 1 × NVIDIA GeForce GT 730 *(isolates XFCE4/X11 to keep 100% HBM2 VRAM free for AI)*.
 * **Storage & OS:** CachyOS x86_64 (`7.3.6-3-cachyos`), SATA SSD for system/builds, PCIe 3.0 x4 NVMe (`/mnt/modele`) for packed MoE weights.
@@ -74,6 +74,29 @@ ninja -C build-906 strata
 ```
 
 Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), then rebuild with the exact v1 recipe (same `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON` flags) — plus Tensile patches, custom `rocBLAS 5.2`/`hipBLAS 3.2` preload and HBM2 1000 MHz lock, all unchanged from v1. Full details: [**v2 guide**](docs/04-v2-rocm10-strata-0175.md).
+
+---
+
+## 🛠️ Debugging Lessons Summary
+
+* **Power limit / thermal throttling:** migrated from Dell Precision 5820 (120 W VRM ceiling) to HP Z440 (135 W Xeon E5-2690 v4 + 1000 W PSU).
+* **Strict BIOS version (M60 v02.54):** stay on the exact tested revision (2020-06-12) with *Above 4G Decoding* enabled. Newer HP Z440 BIOS revisions can break PCIe mapping with 3 GPUs (2× Radeon VII + GT 730) and prevent boot.
+* **Display GPU compatibility (GT 730 2 GB vs. Radeon Pro WX2100):** use the NVIDIA GT 730 (2 GB) for video output. Testing an AMD Radeon Pro WX2100 as the third card locked the system at boot (BAR/ROM address conflict between three AMD GPUs).
+* **Safe POST initialization:** connect a keyboard on the PS/2 port and a low-resolution HD monitor (e.g. 720p / 1366×768) to the GT 730. This avoids USB enumeration errors and EDID/GOP negotiation issues when booting with 32 GB of HBM2 VRAM mapped in BIOS.
+* **LLVM assembler errors (`v_dot4_i32_i8`):** apply `sed` patches to `Tensile/Components/MAC_I8X4.py` and `Tensile/Code.py` (from `--branch rocm-7.2.0`) before building.
+* **Missing libraries (`libhipblas.so.3` after `sudo`):** register the custom paths in `/etc/ld.so.conf.d/rocm-community.conf` and run `sudo ldconfig`.
+* **HBM2 stability:** manually lock HBM2 clocks to `1000 MHz` in LACT with an aggressive fan profile to prevent voltage droop.
+* **Multi-GPU sync on PCIe 3.0:** `P2P=0, SDMA=0` for native Qwen MTP vs. `P2P=1, SDMA=1` for the Gemma 4 31B + E2B tandem.
+
+---
+
+## ⚠️ Important Hardware & Portability Notes
+
+1. **Mandatory BIOS settings (3 GPUs / 32 GB VRAM):** use BIOS `M60 v02.54` (2020-06-12) strictly — newer revisions caused boot failures with 3 GPUs. Enable **Above 4G Decoding**, set the slots to **PCIe Gen 3 (x16 + x16)** and disable ASPM.
+2. **Stock ROCm vs. custom `rocBLAS`:**
+   * **`llama.cpp` only:** runs directly against the stock `rocm-hip-sdk`, `hipblas` and `rocblas` `pacman` packages (`-DGGML_HIP=ON -DAMDGPU_TARGETS=gfx906`).
+   * **Strata (`flash_next`) & maximum prefill speed:** requires the custom `rocBLAS 5.2` + `hipBLAS 3.2` build from the `rocm-7.2.0` branch with the `v_dot4_i32_i8` patch.
+3. **Local paths:** scripts and guides use the tested paths (`/home/dan/rocblas-custom/lib` for Strata, `/mnt/Stocare/rocm/lib` for `llama.cpp`, `/mnt/modele` for NVMe weights). Adapt these paths to your system before running.
 
 ---
 
