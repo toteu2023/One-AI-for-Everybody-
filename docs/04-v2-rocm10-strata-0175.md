@@ -127,4 +127,34 @@ Mediu rula (acestasi ca v1): `LD_PRELOAD` pe `libhipblas.so.3.2` + `librocblas.s
 
 ---
 
+## 6. Stabilitatea sistemului: blocarea pachetelor critice (CachyOS / Arch)
+
+Fiind distributie rolling-release, un simplu `sudo pacman -Syu` poate urca kernel-ul, ROCm, LLVM sau microcodul GPU si poate strica build-urile custom (`v_dot4_i32_i8`), construirile CMake `inkling2` sau stabilitatea P2P pe `gfx906`.
+
+### 1. Ingheata kernelul, ROCm, LLVM, driverul video si microcodul
+
+Linia `IgnorePkg` din `/etc/pacman.conf` blocheaza stack-ul AI fara sa impiedice instalarea de utilitoare zilnice (pacman afiseaza doar `warning: ... ignoring package upgrade` pentru pachetele blocate):
+
+```fish
+# verifica intai sa nu existe deja, ca sa nu dublezi la rulare repetata:
+grep linux-firmware /etc/pacman.conf
+
+set EXTRA (pacman -Qq | grep -E '^(linux-firmware|amdsmi|comgr|miopen|rccl|roc[a-z]+)' | tr '\n' ' ' | string join ' ')
+sudo sed -i "/^IgnorePkg/ s/ *$/ $EXTRA/" /etc/pacman.conf
+grep "^IgnorePkg" /etc/pacman.conf | wc -w   # total pachete blocate
+```
+
+Atentie: sed-ul de mai sus **adauga** la linia `IgnorePkg` existenta. Varianta `s|^#IgnorePkg.*|...|` din ghidurile generate automat nu functioneaza aici, pentru ca linia este deja activa (nu comentata).
+
+Pe statia testata (2x Radeon VII, ROCm 10.1) linia acopera **60 de pachete**: stack-ul ROCm/HIP/LLVM + `linux-cachyos*` + `nvidia-470xx*` + toate cele 14 module `linux-firmware*` (inclusiv `linux-firmware-amdgpu`, care contine microcodul `vega20_*.bin`) + dependinte critice (`rccl`, `comgr`, `miopen-hip`, `rocfft`, `rocsparse`, `rocprim` etc.) + `lib32-llvm-libs` (simetrie cu `llvm-libs` blocat; util mai ales daca rulezi Steam/Wine).
+
+### 2. Reguli de intretinere
+
+* **Nu sterge agresiv cache-ul pacman:** pastreaza arhivele `.pkg.tar.zst` din `/var/cache/pacman/pkg/` pentru downgrade local instant (`sudo pacman -U <fisier>`). Evita `sudo pacman -Scc`; pentru spatiu foloseste `sudo paccache -k3`.
+* **Fa backup la `/etc/pacman.conf`:** la o reinstalare, restaureaza copia **inainte** de primul `pacman -Syu` complet, altfel risti versiuni ROCm/LLVM noi, incompatibile cu binarele din `~/Strata/build-906`. Pe aceasta statia backup-ul traieste in `~/backup/` impreuna cu lista versionata a pachetelor instalate (`pachete-AAAA-LL-ZZ.txt`).
+* **Atentie la microcodul `vega20`:** chiar cu `linux-cachyos` blocat, un update la `linux-firmware-amdgpu` poate schimba comportamentul lui `/lib/firmware/amdgpu/vega20_*.bin`. Daca alegi sa nu blochezi firmware-ul, verifica `dmesg | grep -i amdgpu` si P2P dupa fiecare update de sistem.
+* **Verifica blocajul dupa orice interventie:** `checkupdates | grep -iE 'rocm|hip|llvm|rccl|linux-firmware'` trebuie sa nu returneze nimic (eventual doar `amdgpu_top`, un simplu monitor de GPU care nu afecteaza stack-ul).
+
+---
+
 *Legaturi: [README (EN)](../README.md) · [README (RO)](../README.ro.md) · [patch aplicabil](patches/v2-gfx906-inkling2-cuda-gate.patch) · ghiduri v1: [`01-rocm-gfx906-build.md`](01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](03-strata-maya-guide.md)*
