@@ -1,7 +1,7 @@
-# Stație AI locală cu două AMD Radeon VII (`gfx906`) — ghid ROCm 7.2+, `llama.cpp` și Strata
+# Stație AI locală cu două AMD Radeon VII (`gfx906`) — ghid ROCm 7.2/10.1, `llama.cpp` și Strata
 
 ![Platform](https://img.shields.io/badge/platform-CachyOS%20%2F%20Arch-blue)
-![ROCm](https://img.shields.io/badge/ROCm-7.2%2B%20(gfx906)-green)
+![ROCm](https://img.shields.io/badge/ROCm-7.2%2B%20%2F%2010.1.0%20(gfx906)-green)
 ![Kernel](https://img.shields.io/badge/kernel-7.3.6--3--cachyos-orange)
 ![Licență](https://img.shields.io/badge/license-MIT-lightgrey)
 ![v2](https://img.shields.io/badge/v2-ROCm%2010.1.0%20%C2%B7%20Strata%200.1.75.2-brightgreen)
@@ -21,7 +21,7 @@
 * [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
 * [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — patch CMake gata făcut, obligatoriu pentru Strata 0.1.75.1+ pe `gfx906`.
 
-> **O poveste despre cum două plăci Radeon VII (arhitectură `gfx906` / Vega 20, lansate în 2019 cu 16 GB HBM2 și ~1 TB/s lățime de bandă) au fost readuse la viață pentru a rula modele AI locale de până la 98 GB la 34 tok/s pe o stație HP Z440 cu CachyOS.**
+> **O poveste despre cum două plăci Radeon VII (arhitectură `gfx906` / Vega 20, lansate în 2019 cu 16 GB HBM2 și ~1 TB/s lățime de bandă) au fost readuse la viață pentru a rula modele AI locale de până la 98 GB la ~36 tok/s pe o stație HP Z440 cu CachyOS.**
 
 ---
 

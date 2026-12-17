@@ -1,7 +1,7 @@
-# Dual AMD Radeon VII (`gfx906`) Local AI Workstation — ROCm 7.2+, `llama.cpp` & Strata Guide
+# Dual AMD Radeon VII (`gfx906`) Local AI Workstation — ROCm 7.2/10.1, `llama.cpp` & Strata Guide
 
 ![Platform](https://img.shields.io/badge/platform-CachyOS%20%2F%20Arch-blue)
-![ROCm](https://img.shields.io/badge/ROCm-7.2%2B%20(gfx906)-green)
+![ROCm](https://img.shields.io/badge/ROCm-7.2%2B%20%2F%2010.1.0%20(gfx906)-green)
 ![Kernel](https://img.shields.io/badge/kernel-7.3.6--3--cachyos-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 ![v2](https://img.shields.io/badge/v2-ROCm%2010.1.0%20%C2%B7%20Strata%200.1.75.2-brightgreen)
@@ -21,7 +21,7 @@
 * [`scripts/`](scripts/) — Shell scripts for Qwen and Gemma on dual Radeon VII.
 * [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — ready-made CMake patch, mandatory for Strata 0.1.75.1+ on `gfx906`.
 
-A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~34 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** using a custom-patched **ROCm 7.2+ (`gfx906`)** stack, inspired by setups from [Country Boy Computers](https://countryboycomputersbg.com) and [Digital Spaceport](https://www.youtube.com/@DigitalSpaceport).
+A complete, reproducible engineering guide and production script collection for running large language models (LLMs) up to **98 GB** at high throughput (**~36 tok/s**) on **2 × AMD Radeon VII (16 GB HBM2 each, 32 GB total VRAM, ~1 TB/s bandwidth per card)** under **CachyOS / Arch Linux** on patched `gfx906` stacks (**ROCm 7.2+ / 10.1.0**), inspired by setups from [Country Boy Computers](https://countryboycomputersbg.com) and [Digital Spaceport](https://www.youtube.com/@DigitalSpaceport).
 
 ---
 
@@ -36,7 +36,7 @@ A complete, reproducible engineering guide and production script collection for 
 
 ## 📊 Summary of Benchmarks & Quick Start
 
-Sustained speeds reach **~34.0 tok/s** on Strata (`Qwen3.8-Flash-Next`) and **30.22 tok/s** on `llama.cpp` (HIP) with fine-tuned P2P/SDMA and MTP configurations. 
+Sustained speeds reach **~36 tok/s** on the v2 stack (Strata 0.1.75.2, `Qwen3.8-Flash-Next` @ 131K ctx) and **~34.0 tok/s** on v1 (65K ctx), while `llama.cpp` (HIP) reaches **30.22 tok/s** with fine-tuned P2P/SDMA and MTP configurations.
 
 To build Strata and configure the environment:
 ```bash
