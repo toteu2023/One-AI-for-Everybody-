@@ -82,6 +82,15 @@ ninja -C build-906 strata
 
 Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), then rebuild with the exact v1 recipe (same `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON` flags) — plus Tensile patches, custom `rocBLAS 5.2`/`hipBLAS 3.2` preload and HBM2 1000 MHz lock, all unchanged from v1. Full details: [**v2 guide**](docs/04-v2-rocm10-strata-0175.md).
 
+### 🌐 Endpoints, Browser UI & Agentic Workflow (Hermes Agent / OpenClaw)
+
+Because the custom `gfx906` build runs `strata` as a headless `systemd` service (`strata.service`) instead of the stock desktop bundle, access is split across local endpoints:
+
+* **Browser UI (`http://localhost:8080`):** Opens the Strata web interface and **Monitor** tab (real-time GPU load, KV cache, and tok/s telemetry) for direct chat without desktop sandboxes.
+* **OpenAI-Compatible API (`http://localhost:8080/v1`):** Exposes a standard local API endpoint for external clients—no Docker wrappers needed.
+* **Agentic Tool-Calling via Hermes Agent / OpenClaw:** Connecting **Hermes Agent** and **OpenClaw** directly to `http://localhost:8080/v1` provides native shell execution, file management, and system diagnostics across the full **131K context window**.
+* **VRAM Budget Note (32 GB vs. MTP):** On 2 × 16 GB cards (32 GB VRAM), prioritizing a **131,072-token context** (`--kv k8v4`, `--kv-resident 20480`) leaves no spare VRAM for a ~5.2 GB MTP draft model; 64 GB+ setups (e.g., 2 × MI50 32 GB) can load both MTP and packed experts in VRAM.
+
 ---
 
 ## 🛠️ Debugging Lessons Summary
@@ -110,6 +119,7 @@ Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patc
 
 * **[Country Boy Computers](https://countryboycomputersbg.com)** — the ["Budget AI-Build Challenge"](https://countryboycomputersbg.com/budget-ai-build-challenge/) and [the inspiration for the HP Z440 build](https://www.youtube.com/@CountryBoyComputers).
 * **[Digital Spaceport](https://www.youtube.com/@DigitalSpaceport)** — testing and benchmarks with [`Strata` and `Qwen 3.8 Flash Next`](https://www.youtube.com/@DigitalSpaceport).
+* **David ([Country Boy Computers](https://www.youtube.com/@CountryBoyComputers))** — community showcase: this guide tested on **2 × AMD Instinct MI50 + 1 × Radeon VII** (80 GB total VRAM): [Unsupported Mi50 + Radeon VII run Strata: Qwen-Flash-Next](https://www.youtube.com/watch?v=VMdOqIZJRok).
 * **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — the open-source inference engines.
 * **The ROCm / `gfx906` community** — the Tensile `v_dot4_i32_i8` patches and the Vega 20 optimizations.
 

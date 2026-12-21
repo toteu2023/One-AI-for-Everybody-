@@ -93,6 +93,15 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 
 Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), apoi recompilează cu rețeta v1 neschimbată (aceleași flaguri `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON`) — patch-urile Tensile, preload-ul custom `rocBLAS 5.2`/`hipBLAS 3.2` și blocarea HBM2 la 1000 MHz rămân la fel ca în v1. Detalii complete: **[ghidul v2](docs/04-v2-rocm10-strata-0175.ro.md)**.
 
+### 🌐 Endpointuri, interfață de browser & workflow agentic (Hermes Agent / OpenClaw)
+
+Deoarece build-ul custom `gfx906` rulează `strata` ca serviciu `systemd` headless (`strata.service`) și nu ca pachetul desktop standard, accesul este separat pe endpointuri locale:
+
+* **Interfață de browser (`http://localhost:8080`):** deschide interfața web Strata și tab-ul **Monitor** (telemetrie live: load GPU, KV cache, tok/s) pentru chat direct, fără sandbox-uri desktop.
+* **API compatibil OpenAI (`http://localhost:8080/v1`):** expune un endpoint API local standard pentru clienți externi — fără wrapere Docker.
+* **Tool-calling agentic prin Hermes Agent / OpenClaw:** conectarea directă a **Hermes Agent** și **OpenClaw** la `http://localhost:8080/v1` oferă execuție nativă de shell, gestionare de fișiere și diagnostice de sistem pe fereastra completă de context de **131K**.
+* **Notă de buget VRAM (32 GB vs. MTP):** pe plăcile 2 × 16 GB (32 GB VRAM), prioritizarea unui **context de 131.072 de tokeni** (`--kv k8v4`, `--kv-resident 20480`) nu lasă VRAM rezidual pentru un model draft MTP de ~5,2 GB; configurațiile de 64 GB+ (de ex. 2 × MI50 32 GB) pot ține simultan atât MTP-ul cât și experții packed, pe VRAM.
+
 ---
 
 ## 🛠️ Sinteza lecțiilor de depanare
@@ -124,5 +133,6 @@ Principalele probleme întâmpinate și remediile validate sunt:
 
 * **[Country Boy Computers](https://countryboycomputersbg.com)** — provocarea [„Budget AI-Build Challenge"](https://countryboycomputersbg.com/budget-ai-build-challenge/) și [inspirația stației HP Z440](https://www.youtube.com/@CountryBoyComputers).
 * **[Digital Spaceport](https://www.youtube.com/@DigitalSpaceport)** — teste și benchmark-uri cu [`Strata` și `Qwen 3.8 Flash Next`](https://www.youtube.com/@DigitalSpaceport).
+* **David ([Country Boy Computers](https://www.youtube.com/@CountryBoyComputers))** — showcase din comunitate: acest ghid testat pe **2 × AMD Instinct MI50 + 1 × Radeon VII** (80 GB VRAM total): [Unsupported Mi50 + Radeon VII run Strata: Qwen-Flash-Next](https://www.youtube.com/watch?v=VMdOqIZJRok).
 * **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — motoarele de inferență open-source.
 * **Comunitatea ROCm / `gfx906`** — patch-urile Tensile `v_dot4_i32_i8` și optimizările pentru Vega 20.
