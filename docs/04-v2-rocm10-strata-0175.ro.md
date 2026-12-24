@@ -118,7 +118,9 @@ Configurare de rulare reala (din `~/strata-models/strata-qwen38-radeon7-128k.jso
 --prefill 4096 --max-context 131072
 ```
 
-Mediu rula (acestasi ca v1): `LD_PRELOAD` pe `libhipblas.so.3.2` + `librocblas.so.5.2` custom, `HSA_OVERRIDE_GFX_VERSION=9.0.6`, `HIP_VISIBLE_DEVICES=0,1`, `HSA_ENABLE_SDMA=0`, `STRATA_HIP_PROMPT_F16=1`.
+Mediu rula (acestasi ca v1, mai putin un flag): `LD_PRELOAD` pe `libhipblas.so.3.2` + `librocblas.so.5.2` custom, `HSA_OVERRIDE_GFX_VERSION=9.0.6`, `HIP_VISIBLE_DEVICES=0,1`, `HSA_ENABLE_SDMA=0`.
+
+**Nu adauga** `STRATA_HIP_PROMPT_F16=1` pe `gfx906`. Un raport al comunitatii (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) arata ca strica sigur textul generat acolo (tururi haotice, bucle de repetitie, continut gol, toate dispar cand flag-ul e scos), iar banner-ul engine-ului avertizeaza ca flag-ul e calibrat doar pentru `gfx103x` si nu e identic bit cu bit cu default-ul. La noi a mers curat pe stack-ul exact (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, liburile custom de mai sus), de aceea nu e un default sigur pentru alte configuratii.
 
 ---
 

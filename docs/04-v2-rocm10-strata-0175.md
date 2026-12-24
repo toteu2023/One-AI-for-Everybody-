@@ -118,7 +118,9 @@ Real runtime configuration (from `~/strata-models/strata-qwen38-radeon7-128k.jso
 --prefill 4096 --max-context 131072
 ```
 
-Runtime environment (same as v1): `LD_PRELOAD` on the custom `libhipblas.so.3.2` + `librocblas.so.5.2`, `HSA_OVERRIDE_GFX_VERSION=9.0.6`, `HIP_VISIBLE_DEVICES=0,1`, `HSA_ENABLE_SDMA=0`, `STRATA_HIP_PROMPT_F16=1`.
+Runtime environment (same as v1, minus one flag): `LD_PRELOAD` on the custom `libhipblas.so.3.2` + `librocblas.so.5.2`, `HSA_OVERRIDE_GFX_VERSION=9.0.6`, `HIP_VISIBLE_DEVICES=0,1`, `HSA_ENABLE_SDMA=0`.
+
+Do **not** add `STRATA_HIP_PROMPT_F16=1` on `gfx906`. A community repro (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) shows it reliably corrupts generated text there (garbled turns, repetition loops, empty content, all gone when the flag is dropped), and the engine's own banner warns the flag is tuned only for `gfx103x` and is not bit-identical to the default. It ran clean on our exact stack (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, the custom libs above), which is why it is not a safe default for other setups.
 
 ---
 

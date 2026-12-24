@@ -128,8 +128,7 @@ echo '{
     "ROCBLAS_TENSILE_LIBPATH": "/home/dan/rocblas-custom/lib/rocblas/library",
     "HSA_OVERRIDE_GFX_VERSION": "9.0.6",
     "HIP_VISIBLE_DEVICES": "0,1",
-    "HSA_ENABLE_SDMA": "0",
-    "STRATA_HIP_PROMPT_F16": "1"
+    "HSA_ENABLE_SDMA": "0"
   }
 }' > ~/strata-models/strata-qwen38-radeon7.json
 ```
