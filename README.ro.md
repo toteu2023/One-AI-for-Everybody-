@@ -93,6 +93,8 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 
 Aplică patch-ul gata făcut din [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), apoi recompilează cu rețeta v1 neschimbată (aceleași flaguri `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON`) — patch-urile Tensile, preload-ul custom `rocBLAS 5.2`/`hipBLAS 3.2` și blocarea HBM2 la 1000 MHz rămân la fel ca în v1. Detalii complete: **[ghidul v2](docs/04-v2-rocm10-strata-0175.ro.md)**.
 
+**Update 24 dec 2026 — `STRATA_HIP_PROMPT_F16=1` scos din toate mediile de rulare documentate:** un raport al comunității ([Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697#issuecomment-8008493658)) arată că flag-ul strică sigur textul generat pe alte configurări `gfx906` cu ROCm 10.2 / engine 0.1.92. La noi a mers curat cu liburile custom, dar fără un beneficiu măsurat vreodată, deci a fost scos din [`docs/03`](docs/03-strata-maya-guide.md) și [ghidul v2](docs/04-v2-rocm10-strata-0175.ro.md) (EN + RO) — dacă ai copiat o linie veche de mediu, șterge doar acest flag.
+
 ### 🌐 Endpointuri, interfață de browser & workflow agentic (Hermes Agent / OpenClaw)
 
 Deoarece build-ul custom `gfx906` rulează `strata` ca serviciu `systemd` headless (`strata.service`) și nu ca pachetul desktop standard, accesul este separat pe endpointuri locale:
@@ -134,6 +136,6 @@ Principalele probleme întâmpinate și remediile validate sunt:
 
 * **[Country Boy Computers](https://countryboycomputersbg.com)** — provocarea [„Budget AI-Build Challenge"](https://countryboycomputersbg.com/budget-ai-build-challenge/) și [inspirația stației HP Z440](https://www.youtube.com/@CountryBoyComputers).
 * **[Digital Spaceport](https://www.youtube.com/@DigitalSpaceport)** — teste și benchmark-uri cu [`Strata` și `Qwen 3.8 Flash Next`](https://www.youtube.com/@DigitalSpaceport).
-* **David ([Country Boy Computers](https://www.youtube.com/@CountryBoyComputers))** — showcase din comunitate: acest ghid testat pe **2 × AMD Instinct MI50 + 1 × Radeon VII** (80 GB VRAM total): [Unsupported Mi50 + Radeon VII run Strata: Qwen-Flash-Next](https://www.youtube.com/watch?v=VMdOqIZJRok).
-* **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — motoarele de inferență open-source.
+* **David ([Country Boy Computers](https://www.youtube.com/@CountryBoyComputers))** — showcase din comunitate: acest ghid testat pe **2 × AMD Instinct MI50 + 1 × Radeon VII** (80 GB VRAM total): [Unsupported Mi50 + Radeon VII run Strata: Qwen-Flash-Next](https://www.youtube.com/watch?v=VMdOqIZJRok). Mulțumiri și pentru raportul riguros de repro `STRATA_HIP_PROMPT_F16` ([Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697#issuecomment-8008493658)), care a dus la scoaterea flag-ului din acest ghid.
+* **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — motoarele de inferență open-source. Mulțumiri echipei Strata pentru că a preluat poarta CMake `gfx906` a acestui ghid in v0.2.39 ([#10697](https://github.com/Niko1221/Strata/issues/10697)).
 * **Comunitatea ROCm / `gfx906`** — patch-urile Tensile `v_dot4_i32_i8` și optimizările pentru Vega 20.

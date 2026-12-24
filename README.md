@@ -82,6 +82,8 @@ ninja -C build-906 strata
 
 Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch), then rebuild with the exact v1 recipe (same `-DGPU_TARGETS="gfx906;gfx906" -DSTRATA_HIP_GFX906=ON` flags) — plus Tensile patches, custom `rocBLAS 5.2`/`hipBLAS 3.2` preload and HBM2 1000 MHz lock, all unchanged from v1. Full details: [**v2 guide**](docs/04-v2-rocm10-strata-0175.md).
 
+**Update 24 Dec 2026 — `STRATA_HIP_PROMPT_F16=1` removed from every documented runtime env:** a community repro ([Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697#issuecomment-8008493658)) shows it reliably corrupts generated text on other `gfx906` rigs under ROCm 10.2 / engine 0.1.92. It ran clean here with the custom libs but never showed a measured benefit, so it was dropped from [`docs/03`](docs/03-strata-maya-guide.md) and [docs/04](docs/04-v2-rocm10-strata-0175.md) (EN + RO) — if you copied an older env line, delete just this flag.
+
 ### 🌐 Endpoints, Browser UI & Agentic Workflow (Hermes Agent / OpenClaw)
 
 Because the custom `gfx906` build runs `strata` as a headless `systemd` service (`strata.service`) instead of the stock desktop bundle, access is split across local endpoints:
@@ -120,8 +122,8 @@ Because the custom `gfx906` build runs `strata` as a headless `systemd` service 
 
 * **[Country Boy Computers](https://countryboycomputersbg.com)** — the ["Budget AI-Build Challenge"](https://countryboycomputersbg.com/budget-ai-build-challenge/) and [the inspiration for the HP Z440 build](https://www.youtube.com/@CountryBoyComputers).
 * **[Digital Spaceport](https://www.youtube.com/@DigitalSpaceport)** — testing and benchmarks with [`Strata` and `Qwen 3.8 Flash Next`](https://www.youtube.com/@DigitalSpaceport).
-* **David ([Country Boy Computers](https://www.youtube.com/@CountryBoyComputers))** — community showcase: this guide tested on **2 × AMD Instinct MI50 + 1 × Radeon VII** (80 GB total VRAM): [Unsupported Mi50 + Radeon VII run Strata: Qwen-Flash-Next](https://www.youtube.com/watch?v=VMdOqIZJRok).
-* **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — the open-source inference engines.
+* **David ([Country Boy Computers](https://www.youtube.com/@CountryBoyComputers))** — community showcase: this guide tested on **2 × AMD Instinct MI50 + 1 × Radeon VII** (80 GB total VRAM): [Unsupported Mi50 + Radeon VII run Strata: Qwen-Flash-Next](https://www.youtube.com/watch?v=VMdOqIZJRok). Thanks as well for the rigorous `STRATA_HIP_PROMPT_F16` repro report ([Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697#issuecomment-8008493658)) that led to dropping that flag from this guide.
+* **[Niko1221/Strata](https://github.com/Niko1221/Strata)** & **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — the open-source inference engines. Thanks to the Strata team for shipping this guide's `gfx906` CMake gate in v0.2.39 ([#10697](https://github.com/Niko1221/Strata/issues/10697)).
 * **The ROCm / `gfx906` community** — the Tensile `v_dot4_i32_i8` patches and the Vega 20 optimizations.
 
 ---
