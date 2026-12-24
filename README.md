@@ -84,6 +84,8 @@ Apply the ready-made patch from [`docs/patches/v2-gfx906-inkling2-cuda-gate.patc
 
 **Update 24 Dec 2026 — `STRATA_HIP_PROMPT_F16=1` removed from every documented runtime env:** a community repro ([Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697#issuecomment-8008493658)) shows it reliably corrupts generated text on other `gfx906` rigs under ROCm 10.2 / engine 0.1.92. It ran clean here with the custom libs but never showed a measured benefit, so it was dropped from [`docs/03`](docs/03-strata-maya-guide.md) and [docs/04](docs/04-v2-rocm10-strata-0175.md) (EN + RO) — if you copied an older env line, delete just this flag.
 
+> **Update 25 Dec 2026 — Qwen picture reader:** from Strata v0.2.37 the main-route picture reader defaults to **CPU (0 VRAM) on cards under 23 GB** — Radeon VII and MI50 included — so no env change is needed; force `--vision gpu` if you want it on-GPU anyway. And if a community benchmark tempts you with ~27% faster prompt processing on MI50 ([Niko1221/Strata#4159](https://github.com/Niko1221/Strata/issues/4159)): those numbers were measured on a different stack — upstream keeps `STRATA_HIP_PROMPT_F16` opt-in on `gfx906` for exactly the correctness reason above, so this guide leaves it off.
+
 ### 🌐 Endpoints, Browser UI & Agentic Workflow (Hermes Agent / OpenClaw)
 
 Because the custom `gfx906` build runs `strata` as a headless `systemd` service (`strata.service`) instead of the stock desktop bundle, access is split across local endpoints:
