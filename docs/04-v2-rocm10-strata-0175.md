@@ -281,6 +281,28 @@ curl -s http://127.0.0.1:8080/v1/models   # model list via the OpenAI-compatible
 * **Browser UI:** `http://localhost:8080` (chat + **Monitor** tab with live GPU/KV/tok-s telemetry)
 * **OpenAI-compatible API:** `http://localhost:8080/v1` for external clients — or point the official desktop app at it via `Models -> Connect an API Model` (no engine download, no update overwriting your binary).
 
+### Output sanity check (10 seconds)
+
+`/v1/models` proves the model loaded. To prove it **generates clean text**, send one deterministic request and read the answer:
+
+```bash
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+    "temperature": 0.0,
+    "max_tokens": 120,
+    "reasoning_effort": "none",
+    "messages": [
+      {"role": "user", "content": "List the first 10 prime numbers separated by commas, then write one concise sentence explaining why 2 is unique among them."}
+    ]
+  }'
+```
+
+Use the model id printed by `/v1/models` above (ours is `Qwen3.8-Flash-Next-UD-IQ4_XS`; `"model": "local"` is not a valid id). `reasoning_effort: "none"` is required for this check: `Qwen3.8-Flash-Next` thinks by default, and a thinking block alone can eat the whole 120-token budget and return `content: ""` with `finish_reason: "length"` — a healthy install would look broken. This is a text-output check covering prompt processing and generation together, not a prefill probe.
+
+Expected result: `2, 3, 5, 7, 11, 13, 17, 19, 23, 29` followed by one coherent sentence, `finish_reason: "stop"` (measured on the original test station, 2.4 s cold). If you get garbled characters, repetition loops or empty content **with** `reasoning_effort: "none"` set, check whether `STRATA_HIP_PROMPT_F16=1` slipped into the service environment and drop it (section 9). The check tests behavior, not the flag: the original test station keeps the flag and passes this same check clean (section 8).
+
 ---
 
 ## 9. Measured v2 benchmark

@@ -281,6 +281,28 @@ curl -s http://127.0.0.1:8080/v1/models   # lista modelelor prin API-ul compatib
 * **Interfata de browser:** `http://localhost:8080` (chat + tab-ul **Monitor** cu telemetrie GPU/KV/tok-s in timp real)
 * **API compatibil OpenAI:** `http://localhost:8080/v1` pentru clienti externi — sau indreapta aplicatia desktop oficiala spre el prin `Models -> Connect an API Model` (fara descarcare de motor, fara update care sa-ti suprascrie binarul).
 
+### Verificare de sanatate a outputului (10 secunde)
+
+`/v1/models` demonstreaza ca modelul s-a incarcat. Ca sa demonstrezi ca **genereaza text curat**, trimite o singura cerere determinista si citeste raspunsul:
+
+```bash
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+    "temperature": 0.0,
+    "max_tokens": 120,
+    "reasoning_effort": "none",
+    "messages": [
+      {"role": "user", "content": "Enumera primele 10 numere prime separate prin virgula, apoi scrie o singura propozitie scurta care explica de ce numarul 2 este unic printre ele."}
+    ]
+  }'
+```
+
+Foloseste id-ul modelului afisat de `/v1/models` mai sus (al nostru e `Qwen3.8-Flash-Next-UD-IQ4_XS`; `"model": "local"` nu e un id valid). `reasoning_effort: "none"` este obligatoriu pentru acest test: `Qwen3.8-Flash-Next` gândește implicit, iar un bloc de reasoning singur poate manca tot bugetul de 120 de tokeni si poate intoarce `content: ""` cu `finish_reason: "length"` — o instalare sanatoasa ar parea stricata. Este un test de text care acopera impreuna procesarea promptului si generarea, nu o sondă separata de prefill.
+
+Rezultat asteptat: `2, 3, 5, 7, 11, 13, 17, 19, 23, 29` urmat de o singura propozitie coerenta, `finish_reason: "stop"` (masurat pe statia originala de test, 2.4 s la rece). Daca primesti caractere corupte, bucle de repetitie sau continut gol **cu** `reasoning_effort: "none"` setat, verifica daca `STRATA_HIP_PROMPT_F16=1` s-a strecurat in mediul serviciului si scoate-l (sectiunea 9). Testul verifica comportamentul, nu flag-ul: statia originala de test pastreaza flag-ul si trece acelasi test curat (sectiunea 8).
+
 ---
 
 ## 9. Benchmark v2 masurat
