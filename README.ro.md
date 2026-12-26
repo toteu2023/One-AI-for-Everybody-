@@ -8,16 +8,16 @@
 
 *Citește această pagină în altă limbă: [🇬🇧 English](README.md)*
 
-> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `--kv k8v4`, 20.480 tokeni rezidenți). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.ro.md)**. Toată documentația v1 (ROCm 7.2+ / Strata 0.1.74) rămâne intactă pentru compatibilitate.
+> 🆕 **Actualizare v2 (decembrie 2026):** noul stack testat — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** pe `Qwen3.8-Flash-Next-UD-IQ4_XS` la context de **131.072 tokeni** (KV cache `--kv k8v4`, 20.480 tokeni rezidenți). **Patch-ul CMake este obligatoriu** pentru Strata 0.1.75.1+ pe `gfx906` (Radeon VII / AMD Instinct MI50) — vezi **[ghidul v2](docs/04-v2-rocm10-strata-0175.ro.md)**. Stack-ul v1 (ROCm 7.2+ / Strata 0.1.74) rămâne documentat complet, end-to-end, in **[ghidul v1](docs/03-strata-maya-guide.md)**.
 
 > **Notă de compatibilitate:** Acest ghid vizează întreaga familie **`gfx906`** — **AMD Radeon VII**, **AMD Instinct MI50** (16 GB sau 32 GB HBM2) și **Radeon Pro Vega II** (16 GB sau 32 GB HBM2). Patch-urile Tensile / LLVM `v_dot4_i32_i8`, patch-ul CMake „CUDA gate" pentru Strata 0.1.75.1+ și blocarea HBM2 la 1000 MHz se aplică identic pe toate aceste plăci. Utilizatorii de MI50 și Vega II pot fi nevoiți să ajusteze `HIP_VISIBLE_DEVICES`, limitele de putere și profilele de răcire — vezi `docs/01-rocm-gfx906-build.md` și `docs/02-llamacpp-tuning-guide.md`.
 
 ## 📂 Structura Repository-ului & Scripturi
 
-* 🆕 [`docs/04-v2-rocm10-strata-0175.ro.md`](docs/04-v2-rocm10-strata-0175.ro.md) — **ghid v2:** stack ROCm 10.1.0, patch-ul obligatoriu „CUDA gate" pentru `gfx906` la Strata 0.1.75.1+, benchmark ~36 tok/s.
+* 🆕 [`docs/04-v2-rocm10-strata-0175.ro.md`](docs/04-v2-rocm10-strata-0175.ro.md) ([English](docs/04-v2-rocm10-strata-0175.md)) — **ghid v2 complet (standalone, end-to-end):** OS gol -> ROCm 10.1.0 -> `rocBLAS 5.2`/`hipBLAS 3.2` custom -> Strata 0.1.75.2 cu patch-ul obligatoriu „CUDA gate" pentru `gfx906` -> model packed -> serviciu `systemd`; benchmark ~36 tok/s @ 131K.
 * [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Ghid pentru patch-uri Tensile, compilare custom și `gfx906`.
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — Optimizări A/B pentru `llama.cpp` și P2P.
-* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Instrucțiuni pentru Strata (`flash_next`) și GGUF.
+* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — **ghid v1 complet (end-to-end):** OS gol -> ROCm 7.2+ -> `rocBLAS 5.2`/`hipBLAS 3.2` custom -> build Strata -> pack GGUF -> config de lansare -> serviciu `systemd` cu interfata web + API compatibil OpenAI pe portul 8080. Reteta fixata a comunitatii.
 * [`scripts/`](scripts/) — Scripturi shell pentru Qwen și Gemma pe Dual Radeon VII.
 * [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — patch CMake gata făcut, obligatoriu pentru Strata 0.1.75.1+ pe `gfx906`.
 
@@ -44,6 +44,8 @@ Deși suportul oficial ROCm pentru FP16/BF16 pe `gfx906` a fost oprit, un efort 
 ---
 
 ## ⚡ Pornire rapidă & rețeta de compilare Strata (`gfx906`)
+
+> **Rețetele complete end-to-end** (OS gol -> serviciu functionel, copy-paste) sunt [**ghidul v1**](docs/03-strata-maya-guide.md) și [**ghidul v2**](docs/04-v2-rocm10-strata-0175.ro.md); snippet-ul de mai jos e doar scurtura.
 
 1. **Instalare pachete de bază (CachyOS / Arch):**
    ```bash

@@ -1,9 +1,10 @@
-# v2 — ROCm 10.1.0 + Strata Engine/Control 0.1.75.2 stack on `gfx906` (December 2026)
+# v2 COMPLETE GUIDE — ROCm 10.1.0 + Strata Engine/Control 0.1.75.2 on `gfx906`, end-to-end (December 2026)
 
 *Read this in other languages: [Română](04-v2-rocm10-strata-0175.ro.md)*
 
 > **Covered cards:** AMD Radeon VII and AMD Instinct MI50 — both `gfx906` / Vega 20.
-> The **v1** documentation (ROCm 7.2+ / Strata 0.1.74) remains intact in `docs/01`–`docs/03` for compatibility; this guide is **additive**.
+
+This guide is **standalone and end-to-end**: bare OS -> ROCm 10.1.0 -> custom `rocBLAS 5.2`/`hipBLAS 3.2` -> Strata 0.1.75.2 (with the mandatory `gfx906` CUDA-gate patch) -> packed model -> `systemd` service with web UI + OpenAI-compatible API on port 8080. The v1 documentation (ROCm 7.2+ / Strata 0.1.74) remains available as the complete [v1 guide (docs/03)](03-strata-maya-guide.md); what changes in v2 is the stack version and the context window — **~36 tok/s @ 131,072-token context**.
 
 ---
 
@@ -16,13 +17,90 @@
 | LLVM | ROCm-llvm from the `rocm-7.2.0` branch | **23.1.5** |
 | Strata Engine + Control | 0.1.74 | **0.1.75.2** |
 | `llama.cpp` (HIP) | commit from 2026-11 | commit `918fe468d` (2026-11-28) |
-| Hardware | HP Z440, 2× Radeon VII 16 GB HBM2 | **unchanged** |
+| Context / KV | 65K, `--kv int8` | **131,072, `--kv k8v4`** |
+| Hardware | HP Z440, 2x Radeon VII 16 GB HBM2 | **unchanged** |
 
-The hardware, BIOS settings, Tensile `v_dot4_i32_i8` patches, custom `rocBLAS 5.2` + `hipBLAS 3.2` builds (`LD_PRELOAD` at runtime), the HBM2 1000 MHz lock and VRAM isolation via GT 730 remain **exactly as in v1** — see `docs/01-rocm-gfx906-build.md`.
+Unchanged from v1 and **included inline below** so this file works on its own: the custom `rocBLAS 5.2` + `hipBLAS 3.2` builds (preloaded at runtime via `LD_PRELOAD`), the Tensile `v_dot4_i32_i8` patches, the udev high-performance lock, the HBM2 1000 MHz lock and VRAM isolation via GT 730.
 
 ---
 
-## 2. MANDATORY PATCH: CUDA gate for Strata 0.1.75.1+ on `gfx906`
+## 2. Hardware, BIOS & OS Environment
+
+* **Workstation:** HP Z440 Workstation, BIOS **M60 v02.54** (pinned — **do not update**; newer revisions break boot with 3 GPUs), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB DDR4-2400 ECC LRDIMM, 1000 W PSU.
+* **GPUs & PCIe topology:**
+  - GPU 0 & GPU 1 (`HIP_VISIBLE_DEVICES=0,1`): 2x AMD Radeon VII 16 GB HBM2 (32 GB VRAM total, `gfx906`) on PCIe 3.0 x16 (~12.9 GB/s real per slot)
+  - GPU 2 (isolated display out): NVIDIA GeForce GT 730 driving XFCE4/X11 (~0.3 GB VRAM used), keeping 100% of the 32 GB HBM2 free for weights & KV cache
+* **Storage layout:**
+  - `/` (btrfs, SATA SSD): OS, `~/Strata` source, `~/rocblas-custom` libs, source GGUF shards (`~/strata-models/qwen38-ud-iq4-xs/`)
+  - `/mnt/modele` (ext4, NVMe on a PCIe 3.0 x4 adapter): packed Strata model (`/mnt/modele/qwen38-iq4xs-pack/` — 60 GB `experts.bin` + 1.5 GB `dense.bin` + `profile.bin` + tokenizer)
+* **OS & shell:** CachyOS x86_64 (Arch Linux rolling, kernel 7.3.x), `fish` shell
+* **Mandatory BIOS settings:** Above 4G Decoding = Enabled, Resizable BAR = Enabled (if supported), PCIe Link Speed = Gen 3 (x16 + x16), ASPM power saving = Disabled
+
+---
+
+## 3. OS Base + ROCm 10.1.0 Packages + Performance Locks
+
+```bash
+# Install ROCm SDK (10.1.0 on CachyOS), LLVM, and build tools:
+sudo pacman -Syu
+sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx python python-pip
+sudo usermod -a -G render,video $USER
+
+# Permanent udev rule forcing DPM performance level to "high" on both
+# Radeon VIIs at boot (stops Hynix HBM2 voltage-drop panics):
+echo 'SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ATTR{device/vendor}=="0x1002", ATTR{device/power_dpm_force_performance_level}="high"' | sudo tee /etc/udev/rules.d/30-amdgpu-high-perf.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Kernel memory tuning for massive mmap'd expert files:
+sudo sysctl -w vm.swappiness=10
+sudo sysctl -w vm.max_map_count=262144
+# (to persist, put both values in /etc/sysctl.d/99-strata.conf)
+```
+
+Even on ROCm 10.1, Strata still runs against the **custom `rocBLAS 5.2` + `hipBLAS 3.2` prefix built from the `rocm-7.2.0` branch** (next section) — the same preloaded libraries as v1. Lock the HBM2 clock to **1000 MHz** in LACT as on v1.
+
+---
+
+## 4. Custom rocBLAS 5.2 & hipBLAS 3.2 Build with gfx906 Tensile Patch
+
+(ROCm dropped gfx906 Tensile tables, and LLVM rejects the `op_sel:[0,0] op_sel_hi:[1,1]` modifiers generated for Vega 20's `v_dot4_i32_i8` instruction. Building a custom prefix fixes both cleanly. Full background: [docs/01](01-rocm-gfx906-build.md).)
+
+```bash
+mkdir -p ~/rocblas-build && cd ~/rocblas-build
+git clone --depth 1 --branch rocm-7.2.0 --filter=blob:none --sparse https://github.com/ROCm/rocm-libraries.git
+cd rocm-libraries
+git sparse-checkout set projects/rocblas shared/tensile projects/hipblas projects/hipblas-common
+
+cd ~/rocblas-build/rocm-libraries/projects/rocblas
+env HIP_PATH=/opt/rocm ROCM_PATH=/opt/rocm CXX=/opt/rocm/llvm/bin/clang++ CC=/opt/rocm/llvm/bin/clang \
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/rocblas-custom -DGPU_TARGETS=gfx906 \
+  -DBUILD_CLIENTS_SAMPLES=OFF -DBUILD_CLIENTS_TESTS=OFF -DBUILD_CLIENTS_BENCHMARKS=OFF \
+  -DTensile_CODE_OBJECT_VERSION=default -DTensile_LOGIC=asm_full \
+  -DTensile_SEPARATE_ARCHITECTURES=ON -DTensile_LAZY_LIBRARY_LOADING=ON \
+  -DTensile_TEST_LOCAL_PATH=$HOME/rocblas-build/rocm-libraries/shared/tensile
+
+# Patch Tensile v_dot4_i32_i8 modifiers for gfx906:
+TENSILE_DIR=$(find build/virtualenv -type d -name "Tensile" | head -n 1)
+sed -i 's/[[:space:]]*op_sel:\[[^]]*\][[:space:]]*op_sel_hi:\[[^]]*\]//g' "$TENSILE_DIR/Components/MAC_I8X4.py"
+sed -i 's/ op_sel:\[0,0\] op_sel_hi:\[1,1\]//' "$TENSILE_DIR/Code.py"
+ninja -C build -j 14 install
+
+# Build hipblas-common & hipBLAS against the custom rocBLAS:
+cd ~/rocblas-build/rocm-libraries/projects/hipblas-common
+cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX=$HOME/rocblas-custom && ninja -C build install
+
+cd ~/rocblas-build/rocm-libraries/projects/hipblas
+env HIP_PATH=/opt/rocm ROCM_PATH=/opt/rocm CXX=/opt/rocm/llvm/bin/clang++ CC=/opt/rocm/llvm/bin/clang \
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/rocblas-custom \
+  -DCMAKE_PREFIX_PATH="$HOME/rocblas-custom;/opt/rocm" -DGPU_TARGETS=gfx906 \
+  -DBUILD_CLIENTS_SAMPLES=OFF -DBUILD_CLIENTS_TESTS=OFF -DBUILD_CLIENTS_BENCHMARKS=OFF
+ninja -C build -j 14 install
+```
+
+---
+
+## 5. MANDATORY PATCH: CUDA gate for Strata 0.1.75.1+ on `gfx906`
 
 **Problem:** starting with Strata Engine **0.1.75.1**, the `engine/src/inkling2/` subdirectory contains CUDA plug-ins that are wired in **automatically** whenever `STRATA_ENABLE_CUDA` is enabled. On pure-HIP setups on `gfx906` (Radeon VII / Instinct MI50) this makes CMake try to compile CUDA/NVIDIA targets and the **build fails** before HIP/ROCm is ever reached.
 
@@ -72,14 +150,19 @@ sed -i 's/AND STRATA_ENABLE_CUDA)$/AND STRATA_ENABLE_CUDA AND NOT STRATA_HIP_GFX
 
 ---
 
-## 3. v2 build (recompiling engine 0.1.75.2)
+## 6. v2 build (engine 0.1.75.2, fresh or recompile)
 
-```fish
+```bash
+cd ~ && git clone https://github.com/Niko1221/Strata.git && cd ~/Strata
+python -m venv .venv
+.venv/bin/pip install --upgrade pip && .venv/bin/pip install -r terminal/requirements.txt
+
 cd ~/Strata
-# 1. apply the patch above (mandatory on 0.1.75.1+)
-# 2. stop the service so the executable isn't locked
+# 1. apply the CUDA-gate patch above (mandatory on 0.1.75.1+)
+# 2. if the service is running, stop it so the executable isn't locked
 systemctl --user stop strata.service
 
+env HIP_PATH="/opt/rocm" ROCM_PATH="/opt/rocm" \
 cmake -S engine -B build-906 -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
@@ -92,20 +175,117 @@ cmake -S engine -B build-906 -G Ninja \
   -DSTRATA_Q6K_EXPERTS=ON \
   -DSTRATA_GEOMETRY=flash_next
 ninja -C build-906 strata
-
-# 3. restart the service
-systemctl --user start strata.service
 ```
 
-Verification: `~/Strata/build-906/strata --version` → `strata 0.1.75.2`.
+Verification: `~/Strata/build-906/strata --version` -> `strata 0.1.75.2`.
 
 ---
 
-## 4. Measured v2 benchmark
+## 7. Pack the GGUF Shards onto NVMe (`/mnt/modele`)
 
-* **Strata 0.1.75.2 (HIP, dual Radeon VII 32 GB HBM2):** `Qwen3.8-Flash-Next-UD-IQ4_XS` at **131,072**-token context, KV cache **`--kv k8v4`** with `--kv-resident 20480`, `--layer-split 27`, MTP spec `4` → **~36 tok/s** (vs. ~34 tok/s @ 65K in v1 — new engine + 2× context, KV `k8v4`, for a net gain of ~6%).
+Same tool as v1 (~61.5 GB total: `experts.bin` 60 GB + `dense.bin` 1.5 GB + `profile.bin` + `tokenizer`):
 
-Real runtime configuration (from `~/strata-models/strata-qwen38-radeon7-128k.json`, the tested path):
+```bash
+~/Strata/.venv/bin/python ~/Strata/tools/iq_pack.py \
+  --gguf ~/strata-models/qwen38-ud-iq4-xs/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00004.gguf \
+  --out /mnt/modele/qwen38-iq4xs-pack
+```
+
+> **Important:** Strata actively reads the `00001` and `00004` GGUF shards at runtime (via `--native` and `--ple-gguf`), so **keep the source GGUF folder intact** — the pack does not fully replace it.
+
+---
+
+## 8. Verified v2 Launch Config (`~/strata-models/strata-qwen38-radeon7.json`) + Service
+
+Real runtime configuration captured from the live service files (26 Dec 2026). Differs from v1 in three places: `--kv k8v4` + `--max-context 131072`, `--ple-io ram`, and `--conversation-cache-mib 8192`:
+
+```bash
+mkdir -p ~/strata-models
+
+cat << 'EOF' > ~/strata-models/strata-qwen38-radeon7.json
+{
+  "exe": "/home/dan/Strata/build-906/strata",
+  "pack": "/mnt/modele/qwen38-iq4xs-pack",
+  "model_name": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+  "tokenizer": "/mnt/modele/qwen38-iq4xs-pack/tokenizer",
+  "log": "/tmp/strata-engine.log",
+  "args": [
+    "--pack", "/mnt/modele/qwen38-iq4xs-pack",
+    "--native", "/home/dan/strata-models/qwen38-ud-iq4-xs/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00004.gguf",
+    "--ple-gguf", "/home/dan/strata-models/qwen38-ud-iq4-xs/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00004-of-00004.gguf",
+    "--ple-io", "ram",
+    "--expert-profile", "/mnt/modele/qwen38-iq4xs-pack/profile.bin",
+    "--layer-split", "27",
+    "--split-device", "1",
+    "--kv", "k8v4",
+    "--kv-resident", "20480",
+    "--conversation-cache-mib", "8192",
+    "--prompt-cache", "1",
+    "--spec", "4",
+    "--spec-min-p", "0.5",
+    "--prefill", "4096",
+    "--max-context", "131072"
+  ],
+  "env": {
+    "LD_PRELOAD": "/home/dan/rocblas-custom/lib/libhipblas.so.3.2 /home/dan/rocblas-custom/lib/librocblas.so.5.2",
+    "LD_LIBRARY_PATH": "/home/dan/rocblas-custom/lib:/opt/rocm/lib",
+    "ROCBLAS_TENSILE_LIBPATH": "/home/dan/rocblas-custom/lib/rocblas/library",
+    "HSA_OVERRIDE_GFX_VERSION": "9.0.6",
+    "HIP_VISIBLE_DEVICES": "0,1",
+    "HSA_ENABLE_SDMA": "0"
+  }
+}
+EOF
+```
+
+### User `systemd` service (port 8080: Web UI + OpenAI-compatible API)
+
+```bash
+mkdir -p ~/.config/systemd/user
+
+cat << 'EOF' > ~/.config/systemd/user/strata.service
+[Unit]
+Description=Strata LLM Server (Qwen3.8-Flash-Next Dual Radeon VII)
+After=network.target
+
+[Service]
+LimitMEMLOCK=infinity
+Type=simple
+WorkingDirectory=/home/dan/Strata
+Environment="LD_PRELOAD=/home/dan/rocblas-custom/lib/libhipblas.so.3.2 /home/dan/rocblas-custom/lib/librocblas.so.5.2"
+Environment="LD_LIBRARY_PATH=/home/dan/rocblas-custom/lib:/opt/rocm/lib"
+Environment="ROCBLAS_TENSILE_LIBPATH=/home/dan/rocblas-custom/lib/rocblas/library"
+Environment="HSA_OVERRIDE_GFX_VERSION=9.0.6"
+Environment="HIP_VISIBLE_DEVICES=0,1"
+Environment="HSA_ENABLE_SDMA=0"
+ExecStart=/home/dan/Strata/.venv/bin/python /home/dan/Strata/terminal/serve/server.py --engine strata --config /home/dan/strata-models/strata-qwen38-radeon7.json --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+EOF
+
+systemctl --user daemon-reload && systemctl --user enable --now strata.service
+```
+
+Verification:
+
+```bash
+systemctl --user status strata.service
+curl -s http://127.0.0.1:8080/v1/models   # model list via the OpenAI-compatible API
+```
+
+* **Browser UI:** `http://localhost:8080` (chat + **Monitor** tab with live GPU/KV/tok-s telemetry)
+* **OpenAI-compatible API:** `http://localhost:8080/v1` for external clients — or point the official desktop app at it via `Models -> Connect an API Model` (no engine download, no update overwriting your binary).
+
+---
+
+## 9. Measured v2 benchmark
+
+* **Strata 0.1.75.2 (HIP, dual Radeon VII 32 GB HBM2):** `Qwen3.8-Flash-Next-UD-IQ4_XS` at **131,072**-token context, KV cache **`--kv k8v4`** with `--kv-resident 20480`, `--layer-split 27`, MTP spec `4` -> **~36 tok/s** (vs. ~34 tok/s @ 65K in v1 — new engine + 2x context, KV `k8v4`, for a net gain of ~6%).
+
+Benchmark snapshot args (from `~/strata-models/strata-qwen38-radeon7-128k.json`, the file the December benchmark was measured with; the live config in section 8 evolved slightly since):
 
 ```
 --pack /mnt/modele/qwen38-iq4xs-pack
@@ -118,20 +298,19 @@ Real runtime configuration (from `~/strata-models/strata-qwen38-radeon7-128k.jso
 --prefill 4096 --max-context 131072
 ```
 
-Runtime environment (same as v1, minus one flag): `LD_PRELOAD` on the custom `libhipblas.so.3.2` + `librocblas.so.5.2`, `HSA_OVERRIDE_GFX_VERSION=9.0.6`, `HIP_VISIBLE_DEVICES=0,1`, `HSA_ENABLE_SDMA=0`.
-
-Do **not** add `STRATA_HIP_PROMPT_F16=1` on `gfx906`. A community repro (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) shows it reliably corrupts generated text there (garbled turns, repetition loops, empty content, all gone when the flag is dropped), and the engine's own banner warns the flag is tuned only for `gfx103x` and is not bit-identical to the default. It ran clean on our exact stack (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, the custom libs above), which is why it is not a safe default for other setups. A community benchmark (Niko1221/Strata issue 4159) measured ~27% faster prefill with the flag on MI50 / ROCm 10.1 on a different model and stack; we never measured a benefit on ours and upstream keeps the flag opt-in on gfx906 (auto-on only on gfx103x and the Radeon 780M) — for the correctness posture this guide recommends, the answer is the same: leave it off.
+Do **not** add `STRATA_HIP_PROMPT_F16=1` on `gfx906`. A community repro (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) shows it reliably corrupts generated text there (garbled turns, repetition loops, empty content, all gone when the flag is dropped), and the engine's own banner warns the flag is tuned only for `gfx103x` and is not bit-identical to the default. It ran clean on our exact stack (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, the custom libs above), which is why it is not a safe default for other setups. A community benchmark (Niko1221/Strata issue 4159) measured ~27% faster prefill with the flag on MI50 / ROCm 10.1 on a different model and stack; we never measured a benefit on ours and upstream keeps the flag opt-in on gfx906 (auto-on only on gfx103x and the Radeon 780M) — for the correctness posture this guide recommends, the answer is the same: leave it off. If your live config predates the 24 Dec 2026 change, just delete that one env line.
 
 ---
 
-## 5. MI50 / Radeon VII portability
+## 10. MI50 / Radeon VII portability
 
 * **AMD Instinct MI50** is also `gfx906` (Vega 20, 16/32 GB HBM2): the patch above and the build flags apply identically. Without a GT 730, the MI50 needs a headless server or `HSA_OVERRIDE_GFX_VERSION=9.0.6` kept active.
 * On cards with 32 GB HBM2 (MI50 32 GB) you can raise `--kv-resident` and `--max-context` above 131K.
+* **Caution:** on 2 × 16 GB, **the context gets sacrificed, not the language experts** — forcing 256K pushes packed experts out of VRAM and output quality visibly degrades (12/12 -> failures on a fixed Romanian language probe; expert-cache hit rate 92.6% -> 84.6%). Details in the README.
 
 ---
 
-## 6. System stability: pinning critical packages (CachyOS / Arch)
+## 11. System stability: pinning critical packages (CachyOS / Arch)
 
 Being a rolling-release distro, a simple `sudo pacman -Syu` can bump the kernel, ROCm, LLVM or the GPU microcode and break the custom builds (`v_dot4_i32_i8`), the `inkling2` CMake builds or P2P stability on `gfx906`.
 
@@ -161,4 +340,4 @@ On the tested station (2× Radeon VII, ROCm 10.1) the line covers **60 packages*
 
 ---
 
-*Links: [README (EN)](../README.md) · [README (RO)](../README.ro.md) · [Română version of this guide](04-v2-rocm10-strata-0175.ro.md) · [applicable patch](patches/v2-gfx906-inkling2-cuda-gate.patch) · v1 guides: [`01-rocm-gfx906-build.md`](01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](03-strata-maya-guide.md)*
+*Links: [README (EN)](../README.md) [README (RO)](../README.ro.md) [v1 — complete end-to-end guide (docs/03)](03-strata-maya-guide.md) [Română version of this guide](04-v2-rocm10-strata-0175.ro.md) [applicable patch](patches/v2-gfx906-inkling2-cuda-gate.patch) [01 — ROCm/Tensile build](01-rocm-gfx906-build.md) [02 — llama.cpp tuning](02-llamacpp-tuning-guide.md)*

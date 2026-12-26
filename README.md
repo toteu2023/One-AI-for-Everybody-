@@ -8,16 +8,16 @@
 
 *Read this in other languages: [🇷🇴 Română](README.ro.md)*
 
-> 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `--kv k8v4`, 20,480 resident tokens). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). All v1 documentation (ROCm 7.2+ / Strata 0.1.74) is kept untouched for compatibility.
+> 🆕 **v2 update (December 2026):** new tested stack — **CachyOS `7.3.6-3` + ROCm 10.1.0 + LLVM 23.1.5 + Strata Engine & Control 0.1.75.2** → **~36 tok/s** on `Qwen3.8-Flash-Next-UD-IQ4_XS` @ **131,072-token context** (KV cache `--kv k8v4`, 20,480 resident tokens). A **mandatory CMake patch** is required for Strata 0.1.75.1+ on `gfx906` (Radeon VII / AMD Instinct MI50) — see the [v2 guide](docs/04-v2-rocm10-strata-0175.md). The v1 stack (ROCm 7.2+ / Strata 0.1.74) remains fully documented as the complete end-to-end [v1 guide](docs/03-strata-maya-guide.md).
 
 > **Compatibility note:** This guide targets the entire **`gfx906`** family — **AMD Radeon VII**, **AMD Instinct MI50** (16 GB or 32 GB HBM2), and **Radeon Pro Vega II** (16 GB or 32 GB HBM2). The Tensile / LLVM `v_dot4_i32_i8` patches, the CUDA-gate CMake patch for Strata 0.1.75.1+, and the HBM2 1000 MHz lock apply identically across these cards. MI50 and Vega II users may need to adjust `HIP_VISIBLE_DEVICES`, power limits, and cooling profiles — see `docs/01-rocm-gfx906-build.md` and `docs/02-llamacpp-tuning-guide.md`.
 
 ## 📂 Repository Structure & Scripts
 
-* 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) — **v2 guide:** ROCm 10.1.0 stack, the mandatory `gfx906` CUDA-gate patch for Strata 0.1.75.1+, ~36 tok/s benchmark.
+* 🆕 [`docs/04-v2-rocm10-strata-0175.md`](docs/04-v2-rocm10-strata-0175.md) ([Română](docs/04-v2-rocm10-strata-0175.ro.md)) — **v2 complete guide (standalone, end-to-end):** bare OS -> ROCm 10.1.0 -> custom `rocBLAS 5.2`/`hipBLAS 3.2` -> Strata 0.1.75.2 with the mandatory `gfx906` CUDA-gate patch -> packed model -> `systemd` service; ~36 tok/s @ 131K benchmark.
 * [`docs/01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md) — Tensile patch guide, custom builds and `gfx906`.
 * [`docs/02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md) — A/B optimizations for `llama.cpp` and P2P.
-* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — Strata (`flash_next`) setup and GGUF instructions.
+* [`docs/03-strata-maya-guide.md`](docs/03-strata-maya-guide.md) — **v1 complete guide (end-to-end):** bare OS -> ROCm 7.2+ -> custom `rocBLAS 5.2`/`hipBLAS 3.2` -> Strata build -> GGUF pack -> launch config -> `systemd` service with web UI + OpenAI-compatible API on port 8080. The community's pinned recipe.
 * [`scripts/`](scripts/) — Shell scripts for Qwen and Gemma on dual Radeon VII.
 * [`docs/patches/v2-gfx906-inkling2-cuda-gate.patch`](docs/patches/v2-gfx906-inkling2-cuda-gate.patch) — ready-made CMake patch, mandatory for Strata 0.1.75.1+ on `gfx906`.
 
@@ -39,6 +39,9 @@ A complete, reproducible engineering guide and production script collection for 
 Sustained speeds reach **~36 tok/s** on the v2 stack (Strata 0.1.75.2, `Qwen3.8-Flash-Next` @ 131K ctx) and **~34.0 tok/s** on v1 (65K ctx), while `llama.cpp` (HIP) reaches **30.22 tok/s** with fine-tuned P2P/SDMA and MTP configurations.
 
 To build Strata and configure the environment:
+
+> The **complete end-to-end recipes** (bare OS -> running service, copy-paste ready) are the [**v1 guide**](docs/03-strata-maya-guide.md) and the [**v2 guide**](docs/04-v2-rocm10-strata-0175.md); the snippet below is just the short path.
+
 ```bash
 sudo pacman -S rocm-hip-sdk rocm-llvm hipblas rocblas cmake ninja git msgpack-cxx lact python
 sudo usermod -a -G render,video "$USER"
