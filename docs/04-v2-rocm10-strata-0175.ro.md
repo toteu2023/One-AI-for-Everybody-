@@ -238,6 +238,8 @@ cat << 'EOF' > ~/strata-models/strata-qwen38-radeon7.json
 EOF
 ```
 
+> **Nota pe statia originala de test:** fisierul ei de config activ inca pastreaza `STRATA_HIP_PROMPT_F16=1` in mediu — la noi a mers curat pe acest stack exact, cu lib-urile custom, si nu exista un motiv verificat sa atingi un motor functionabil. Flag-ul **nu** a fost copiat intentionat in blocul de mai sus: configurarile noi nu trebuie sa-l adauge, pentru ca pe alte rig-uri `gfx906` comunitatea a raportat text corupt reproductibil cu el (sectiunea 9).
+
 ### Serviciu `systemd` de utilizator (port 8080: interfata web + API compatibil OpenAI)
 
 ```bash
@@ -298,7 +300,7 @@ Snapshot de argumente de la benchmark (din `~/strata-models/strata-qwen38-radeon
 --prefill 4096 --max-context 131072
 ```
 
-**Nu adauga** `STRATA_HIP_PROMPT_F16=1` pe `gfx906`. Un repro al comunitatii (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) arata ca flag-ul strica sigur textul generat acolo (tururi haotice, bucle de repetitie, continut gol, toate disparand cand flag-ul e scos), iar banner-ul engine-ului avertizeaza ca flag-ul e calibrat doar pentru `gfx103x` si nu este identic bit cu bit cu implicitul. La noi a mers curat pe stack-ul exact (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, lib-urile custom de mai sus), ceea ce e tocmai motivul pentru care nu e o implicita sigura pe alte configuratii. Un benchmark al comunitatii (Niko1221/Strata issue 4159) a masurat ~27% prefill mai rapid cu flag-ul pe MI50 / ROCm 10.1 pe alt model si alt stack; noi nu am masurat niciun beneficiu pe al nostru, iar upstream pastreaza flag-ul opt-in pe gfx906 (auto-on doar pe gfx103x si Radeon 780M) — pentru pozitia de corectitudine a acestui ghid, raspunsul e acelasi: lasa-l oprit. Daca configul tau activ e anterior schimbarii din 24 dec 2026, sterge pur si simplu acea linie de mediu.
+**Nu adauga** `STRATA_HIP_PROMPT_F16=1` pe `gfx906`. Un repro al comunitatii (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) arata ca flag-ul strica sigur textul generat acolo (tururi haotice, bucle de repetitie, continut gol, toate disparand cand flag-ul e scos), iar banner-ul engine-ului avertizeaza ca flag-ul e calibrat doar pentru `gfx103x` si nu este identic bit cu bit cu implicitul. La noi a mers curat pe stack-ul exact (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, lib-urile custom de mai sus), ceea ce e tocmai motivul pentru care nu e o implicita sigura pe alte configuratii. Un benchmark al comunitatii (Niko1221/Strata issue 4159) a masurat ~27% prefill mai rapid cu flag-ul pe MI50 / ROCm 10.1 pe alt model si alt stack; noi nu am masurat niciun beneficiu pe al nostru, iar upstream pastreaza flag-ul opt-in pe gfx906 (auto-on doar pe gfx103x si Radeon 780M) — pentru pozitia de corectitudine a acestui ghid, raspunsul e acelasi: lasa-l oprit. Daca un config activ are deja flag-ul si are record curat pe acest stack exact — cum e statia originala de test, unde ramane activ — nu e nevoie sa atingi un motor care functioneaza; dar configurarile noi nu trebuie sa-l adauge, iar aici flag-ul ramane nedocumentat si nesustinut.
 
 ---
 

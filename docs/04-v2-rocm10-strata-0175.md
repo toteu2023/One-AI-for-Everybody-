@@ -238,6 +238,8 @@ cat << 'EOF' > ~/strata-models/strata-qwen38-radeon7.json
 EOF
 ```
 
+> **Note on the original test station:** its live config file still carries `STRATA_HIP_PROMPT_F16=1` in the env — it has run cleanly on this exact stack with the custom libs, and there is no verified reason to touch a working engine. The flag is deliberately **not** copied into the block above: fresh setups should not add it, because on other `gfx906` rigs the community reproducibly corrupted output with it (section 9).
+
 ### User `systemd` service (port 8080: Web UI + OpenAI-compatible API)
 
 ```bash
@@ -298,7 +300,7 @@ Benchmark snapshot args (from `~/strata-models/strata-qwen38-radeon7-128k.json`,
 --prefill 4096 --max-context 131072
 ```
 
-Do **not** add `STRATA_HIP_PROMPT_F16=1` on `gfx906`. A community repro (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) shows it reliably corrupts generated text there (garbled turns, repetition loops, empty content, all gone when the flag is dropped), and the engine's own banner warns the flag is tuned only for `gfx103x` and is not bit-identical to the default. It ran clean on our exact stack (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, the custom libs above), which is why it is not a safe default for other setups. A community benchmark (Niko1221/Strata issue 4159) measured ~27% faster prefill with the flag on MI50 / ROCm 10.1 on a different model and stack; we never measured a benefit on ours and upstream keeps the flag opt-in on gfx906 (auto-on only on gfx103x and the Radeon 780M) — for the correctness posture this guide recommends, the answer is the same: leave it off. If your live config predates the 24 Dec 2026 change, just delete that one env line.
+Do **not** add `STRATA_HIP_PROMPT_F16=1` on `gfx906`. A community repro (Niko1221/Strata issue 10697, 4x `gfx906`, ROCm 10.2, engine 0.1.92) shows it reliably corrupts generated text there (garbled turns, repetition loops, empty content, all gone when the flag is dropped), and the engine's own banner warns the flag is tuned only for `gfx103x` and is not bit-identical to the default. It ran clean on our exact stack (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, the custom libs above), which is why it is not a safe default for other setups. A community benchmark (Niko1221/Strata issue 4159) measured ~27% faster prefill with the flag on MI50 / ROCm 10.1 on a different model and stack; we never measured a benefit on ours and upstream keeps the flag opt-in on gfx906 (auto-on only on gfx103x and the Radeon 780M) — for the correctness posture this guide recommends, the answer is the same: leave it off. If a live config already carries the flag and has a clean record on this exact stack — as the original test station does, where it remains enabled — there is no need to touch a working engine; but fresh setups should not add it, and it stays undocumented and unsupported here.
 
 ---
 
