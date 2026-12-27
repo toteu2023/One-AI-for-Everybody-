@@ -27,7 +27,16 @@ Unchanged from v1 and **included inline below** so this file works on its own: t
 ## 2. Hardware, BIOS & OS Environment
 
 * **Workstation:** HP Z440 Workstation, BIOS **M60 v02.54** (pinned — **do not update**; newer revisions break boot with 3 GPUs), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB (8 x 16 GB DDR4-2400 ECC dual-rank RDIMM, all 8 DIMM slots populated), 1000 W PSU. Board 212B provides 4 memory channels x 2 slots; full population (2 DPC) still runs quad-channel at 2400 MT/s (HP whitepaper: RDIMM only, 128 GB max on Z440 — no LRDIMM support).
-* **Host RAM sizing (measured 2026-12-27):** the engine mmaps the expert pack, so host RAM is a hard constraint just like VRAM. Resident footprint measured as `VmRSS` of the `strata --serve` process: ~88 GiB with this pack. With only 64 GB total RAM, the same config thrashes the page cache and re-reads NVMe continuously (jerky inference); with 128 GB the disk is touched once at load (~94 GB cumulative) and stays completely silent during inference (`read_bytes` delta = 0 across a 461-token request, `vmstat` shows `bi` = 0 and `si/so` = 0). Check your own box: `grep VmRSS /proc/$(pgrep -f 'strata --serve')/status`, then compare `read_bytes` in `/proc/<pid>/io` before and after a request — the delta must be 0.
+* **Host RAM sizing (measured 2026-12-27):** the engine mmaps the expert pack, so host RAM is a hard constraint just like VRAM. Resident footprint measured as `VmRSS` of the `strata --serve` process: ~88 GiB with this pack. With only 64 GB total RAM, the same config thrashes the page cache and re-reads NVMe continuously (jerky inference); with 128 GB the disk is touched once at load (~94 GB cumulative) and stays completely silent during inference.
+
+  What we ran on this station: snapshotted `read_bytes` from `/proc/<pid>/io`, sent one 461-token request to `/v1/chat/completions` (`reasoning_effort: none`, prefill 125.5 tok/s), sampled `vmstat 1` for the whole run, then re-read the same counters. Result: `read_bytes` delta exactly 0, `vmstat` `bi` = 0, `si`/`so` = 0, RSS and page cache flat.
+
+  How to spot this problem (symptoms look like a slow GPU, but it is not the GPU):
+  - inference stutters or prompt speed sags and spikes although the model "loaded fine"
+  - NVMe is busy *during* generation (`iotop` growing, disk LED flickering) — a healthy engine touches the disk only at load
+  - `top` shows non-trivial `%wa` (iowait) while the engine runs
+  - `grep VmRSS /proc/$(pgrep -f 'strata --serve')/status` exceeds total RAM: thrashing is guaranteed, no measurement even needed
+  - `read_bytes` in `/proc/<pid>/io` increases between two identical requests — on a healthy setup the delta is 0
 * **GPUs & PCIe topology:**
   - GPU 0 & GPU 1 (`HIP_VISIBLE_DEVICES=0,1`): 2x AMD Radeon VII 16 GB HBM2 (32 GB VRAM total, `gfx906`) on PCIe 3.0 x16 (~12.9 GB/s real per slot)
   - GPU 2 (isolated display out): NVIDIA GeForce GT 730 driving XFCE4/X11 (~0.3 GB VRAM used), keeping 100% of the 32 GB HBM2 free for weights & KV cache

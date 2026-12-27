@@ -27,7 +27,16 @@ Neschimbate fata de v1 si **incluse inline mai jos** ca sa functioneze acest fis
 ## 2. Hardware, BIOS si mediul de sistem
 
 * **Statie de lucru:** HP Z440 Workstation, BIOS **M60 v02.54** (pinat, **nu actualiza**; versiunile mai noi blocheaza boot-ul cu 3 GPU-uri), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB (8 x 16 GB DDR4-2400 ECC dual-rank RDIMM, toate cele 8 sloturi populare), sursa 1000W. Placa 212B are 4 canale x 2 sloturi; si la 2 DIMM pe canal ruleaza quad-channel la 2400 MT/s (whitepaper HP: doar RDIMM, max 128 GB pe Z440, fara LRDIMM).
-* **Dimensionarea RAM gasda (masurat 2026-12-27):** motorul mapheaza expertii prin mmap, deci RAM-ul gazda e restrictie la fel ca VRAM. Amprenta rezidenta masurata ca `VmRSS` al procesului `strata --serve`: ~88 GiB cu acest pack. Cu doar 64 GB RAM total, aceeasi configuratie bate page cache-ul si reciteste NVMe continuu (inference sacadat); cu 128 GB discul e citit o singura data la incarcare (~94 GB cumulat) si tace complet in timpul inferentei (delta `read_bytes` = 0 pe o cerere de 461 tokeni, `vmstat` arata `bi` = 0 si `si/so` = 0). Verifica pe masina ta: `grep VmRSS /proc/$(pgrep -f 'strata --serve')/status`, apoi compara `read_bytes` din `/proc/<pid>/io` inainte si dupa o cerere — delta trebuie sa fie 0.
+* **Dimensionarea RAM gasda (masurat 2026-12-27):** motorul mapheaza expertii prin mmap, deci RAM-ul gazda e restrictie la fel ca VRAM. Amprenta rezidenta masurata ca `VmRSS` al procesului `strata --serve`: ~88 GiB cu acest pack. Cu doar 64 GB RAM total, aceeasi configuratie bate page cache-ul si reciteste NVMe continuu (inference sacadat); cu 128 GB discul e citit o singura data la incarcare (~94 GB cumulat) si tace complet in timpul inferentei.
+
+  Ce am rulat pe statia noastra: am inregistrat `read_bytes` din `/proc/<pid>/io` inainte, am trimis o cerere de 461 tokeni pe `/v1/chat/completions` (`reasoning_effort: none`, prefill 125.5 tok/s), am esantionat `vmstat 1` pe toata rulara, apoi am recitit aceleasi contoare. Rezultat: delta `read_bytes` fix 0, `vmstat` `bi` = 0, `si`/`so` = 0, RSS si page cache plate.
+
+  Cum recunosti problema la tine (simptomele arata a GPU incet, dar nu GPU-ul e):
+  - inference sacadeaza, viteza de prompt scade sau are creste bruste desi modelul "s-a incarcat normal"
+  - NVMe e ocupat *in timpul* generarii (`iotop` creste, led-ul discului clipeste) — un motor sanatos atinge discul doar la incarcare
+  - `top` arata `%wa` (iowait) vizibil cat motorul ruleaza
+  - `grep VmRSS /proc/$(pgrep -f 'strata --serve')/status` e mai mare decat RAM-ul total: thrashing garantat, nici nu mai trebuie masurat
+  - `read_bytes` din `/proc/<pid>/io` creste intre doua cereri identice — la un setup sanatos delta e 0
 * **GPU-uri si topologie PCIe:**
   - GPU 0 si GPU 1 (`HIP_VISIBLE_DEVICES=0,1`): 2x AMD Radeon VII 16 GB HBM2 (32 GB VRAM total, `gfx906`) pe PCIe 3.0 x16 (~12.9 GB/s efectivi per slot)
   - GPU 2 (iesire video izolata): NVIDIA GeForce GT 730 care piloteaza XFCE4/X11 (~0.3 GB VRAM), eliberand 100% din HBM2 pentru greutati si KV cache
