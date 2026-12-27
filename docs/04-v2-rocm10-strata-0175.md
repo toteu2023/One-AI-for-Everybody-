@@ -26,7 +26,8 @@ Unchanged from v1 and **included inline below** so this file works on its own: t
 
 ## 2. Hardware, BIOS & OS Environment
 
-* **Workstation:** HP Z440 Workstation, BIOS **M60 v02.54** (pinned — **do not update**; newer revisions break boot with 3 GPUs), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB DDR4-2400 ECC LRDIMM, 1000 W PSU.
+* **Workstation:** HP Z440 Workstation, BIOS **M60 v02.54** (pinned — **do not update**; newer revisions break boot with 3 GPUs), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB (8 x 16 GB DDR4-2400 ECC dual-rank RDIMM, all 8 DIMM slots populated), 1000 W PSU. Board 212B provides 4 memory channels x 2 slots; full population (2 DPC) still runs quad-channel at 2400 MT/s (HP whitepaper: RDIMM only, 128 GB max on Z440 — no LRDIMM support).
+* **Host RAM sizing (measured 2026-12-27):** the engine mmaps the expert pack, so host RAM is a hard constraint just like VRAM. Resident footprint measured as `VmRSS` of the `strata --serve` process: ~88 GiB with this pack. With only 64 GB total RAM, the same config thrashes the page cache and re-reads NVMe continuously (jerky inference); with 128 GB the disk is touched once at load (~94 GB cumulative) and stays completely silent during inference (`read_bytes` delta = 0 across a 461-token request, `vmstat` shows `bi` = 0 and `si/so` = 0). Check your own box: `grep VmRSS /proc/$(pgrep -f 'strata --serve')/status`, then compare `read_bytes` in `/proc/<pid>/io` before and after a request — the delta must be 0.
 * **GPUs & PCIe topology:**
   - GPU 0 & GPU 1 (`HIP_VISIBLE_DEVICES=0,1`): 2x AMD Radeon VII 16 GB HBM2 (32 GB VRAM total, `gfx906`) on PCIe 3.0 x16 (~12.9 GB/s real per slot)
   - GPU 2 (isolated display out): NVIDIA GeForce GT 730 driving XFCE4/X11 (~0.3 GB VRAM used), keeping 100% of the 32 GB HBM2 free for weights & KV cache
