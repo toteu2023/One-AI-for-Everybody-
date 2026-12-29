@@ -4,7 +4,7 @@ This is the **complete v1 guide** (ROCm 7.2+ / Strata 0.1.74 stack): one file th
 
 For the **v2** stack (ROCm 10.1.0 + Strata 0.1.75.2, ~36 tok/s @ 131K context) see the standalone complete guide: [docs/04](04-v2-rocm10-strata-0175.md) (EN) / [docs/04 .ro](04-v2-rocm10-strata-0175.ro.md).
 
-> **One deviation from the original pinned comment:** `STRATA_HIP_PROMPT_F16=1` has been removed from every documented runtime env (24 Dec 2026). A community repro ([Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697)) shows the flag reliably corrupts generated text on other `gfx906` rigs, with no measured benefit. Everything else is verbatim from the pinned recipe.
+> **One deviation from the original pinned comment:** `STRATA_HIP_PROMPT_F16=1` has been removed from every documented runtime env (24 Dec 2026). A community repro (follow-up comments of 23-24 Dec 2026 in [Niko1221/Strata#10697](https://github.com/Niko1221/Strata/issues/10697) — the issue itself tracks a different `gfx906` bug) shows the flag reliably corrupts generated text on other `gfx906` rigs, with no measured benefit. Everything else is verbatim from the pinned recipe.
 
 ---
 
