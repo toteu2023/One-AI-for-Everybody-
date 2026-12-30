@@ -121,7 +121,7 @@ Principalele probleme întâmpinate și remediile validate sunt:
 * **Librării lipsă (`libhipblas.so.3` după `sudo`):** înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rulat `sudo ldconfig`.
 * **Stabilitate HBM2:** fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
 * **Sincronizare multi-GPU pe PCIe 3.0:** `P2P=0, SDMA=0` pentru Qwen MTP nativ vs. `P2P=1, SDMA=1` pentru tandemul Gemma 4 31B + E2B.
-* **Placă de afișaj dedicată (`GT 730 2GB` vs. `Radeon Pro WX 2100`):** folosirea unei a treia plăci AMD (`Radeon Pro WX 2100`) alături de cele două Radeon VII blochează pornirea sistemului (conflict Option ROM / driver `amdgpu`). Soluția stabilă este **NVIDIA GT 730 2GB (GK208B)** cu driverul `nvidia-470xx-dkms` în sesiune **X11**, plus tastatură **PS/2** și monitor **HD mic** pentru o inițializare POST fără erori.
+* **Placă de afișaj dedicată (`GT 730 2GB` vs. `Radeon Pro WX 2100`):** folosirea unei a treia plăci AMD (`Radeon Pro WX 2100`) alături de cele două Radeon VII blochează pornirea sistemului (conflict Option ROM / driver `amdgpu`). Soluția stabilă este **NVIDIA GT 730 2GB (GK208B)** cu driverul `nvidia-470xx-dkms` în sesiune **X11**. Pe acest rig, POST-ul fiabil a cerut și tastatură **PS/2** plus monitor **HD mic** (experiență măsurată pe această configurație, nu cerință universală).
 
 > 💡 *Pentru ghidurile detaliate pas cu pas și scripturile de lansare, consultați directoarele [`docs/`](docs/) ([`01-rocm-gfx906-build.md`](docs/01-rocm-gfx906-build.md), [`02-llamacpp-tuning-guide.md`](docs/02-llamacpp-tuning-guide.md), [`03-strata-maya-guide.md`](docs/03-strata-maya-guide.md)) și [`scripts/`](scripts/).*
 

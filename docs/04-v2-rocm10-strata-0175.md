@@ -20,7 +20,7 @@ This guide is **standalone and end-to-end**: bare OS -> ROCm 10.1.0 -> custom `r
 | Context / KV | 65K, `--kv int8` | **131,072, `--kv k8v4`** |
 | Hardware | HP Z440, 2x Radeon VII 16 GB HBM2 | **unchanged** |
 
-Unchanged from v1 and **included inline below** so this file works on its own: the custom `rocBLAS 5.2` + `hipBLAS 3.2` builds (preloaded at runtime via `LD_PRELOAD`), the Tensile `v_dot4_i32_i8` patches, the udev high-performance lock, the HBM2 1000 MHz lock and VRAM isolation via GT 730.
+Unchanged from v1 and **included inline below** so this file works on its own: the custom `rocBLAS 5.2` + `hipBLAS 3.2` builds (preloaded at runtime via `LD_PRELOAD`, which shadows system rocBLAS/hipBLAS symbols process-wide — keep it scoped to the service env shown below), the Tensile `v_dot4_i32_i8` patches, the udev high-performance lock, the HBM2 1000 MHz lock and VRAM isolation via GT 730.
 
 ---
 

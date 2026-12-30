@@ -20,7 +20,7 @@ Acest ghid este **standalone si end-to-end**: OS gol -> ROCm 10.1.0 -> `rocBLAS 
 | Context / KV | 65K, `--kv int8` | **131.072, `--kv k8v4`** |
 | Hardware | HP Z440, 2x Radeon VII 16 GB HBM2 | **neschimbat** |
 
-Neschimbate fata de v1 si **incluse inline mai jos** ca sa functioneze acest fisier singur: build-urile custom `rocBLAS 5.2` + `hipBLAS 3.2` (preincarcat la runtime prin `LD_PRELOAD`), patch-urile Tensile `v_dot4_i32_i8`, blocarea de performanta `udev`, blocarea HBM2 la 1000 MHz si izolarea VRAM prin GT 730.
+Neschimbate fata de v1 si **incluse inline mai jos** ca sa functioneze acest fisier singur: build-urile custom `rocBLAS 5.2` + `hipBLAS 3.2` (preincarcat la runtime prin `LD_PRELOAD`, care suprascrie simbolurile rocBLAS/hipBLAS de sistem la nivelul intregului proces — tine-l limitat la mediul serviciului din exemplele de mai jos), patch-urile Tensile `v_dot4_i32_i8`, blocarea de performanta `udev`, blocarea HBM2 la 1000 MHz si izolarea VRAM prin GT 730.
 
 ---
 
