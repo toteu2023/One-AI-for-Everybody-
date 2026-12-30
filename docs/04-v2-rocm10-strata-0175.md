@@ -44,7 +44,7 @@ Unchanged from v1 and **included inline below** so this file works on its own: t
   - `/` (btrfs, SATA SSD): OS, `~/Strata` source, `~/rocblas-custom` libs, source GGUF shards (`~/strata-models/qwen38-ud-iq4-xs/`)
   - `/mnt/modele` (ext4, NVMe on a PCIe 3.0 x4 adapter): packed Strata model (`/mnt/modele/qwen38-iq4xs-pack/` — 60 GB `experts.bin` + 1.5 GB `dense.bin` + `profile.bin` + tokenizer)
 * **OS & shell:** CachyOS x86_64 (Arch Linux rolling, kernel 7.3.x), `fish` shell
-* **Mandatory BIOS settings:** Above 4G Decoding = Enabled, Resizable BAR = Enabled (if supported), PCIe Link Speed = Gen 3 (x16 + x16), ASPM power saving = Disabled
+* **Mandatory BIOS settings:** Above 4G Decoding = Enabled, PCIe Link Speed = Gen 3 (x16 + x16), ASPM power saving = Disabled
 
 ---
 
@@ -209,6 +209,8 @@ Same tool as v1 (~61.5 GB total: `experts.bin` 60 GB + `dense.bin` 1.5 GB + `pro
 
 Real runtime configuration captured from the live service files (26 Dec 2026). Differs from v1 in three places: `--kv k8v4` + `--max-context 131072`, `--ple-io ram`, and `--conversation-cache-mib 8192`:
 
+> **Note:** paths below like `/home/dan/...` and `/mnt/modele/...` are this rig's real paths — replace them with your own, as literal text. The blocks use quoted heredocs (`cat << 'EOF'`), so a `$HOME` dropped in there will **not** expand.
+
 ```bash
 mkdir -p ~/strata-models
 
@@ -334,7 +336,7 @@ Benchmark snapshot args (from `~/strata-models/strata-qwen38-radeon7-128k.json`,
 
 Do **not** add `STRATA_HIP_PROMPT_F16=1` on `gfx906`. A community repro (follow-up comments of 23-24 Dec 2026 in Niko1221/Strata issue 10697, which itself tracks a different `gfx906` bug — 4x `gfx906`, ROCm 10.2, engine 0.1.92) shows it reliably corrupts generated text there (garbled turns, repetition loops, empty content, all gone when the flag is dropped), and the engine's own banner warns the flag is tuned only for `gfx103x` and is not bit-identical to the default. It ran clean on our exact stack (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, the custom libs above), which is why it is not a safe default for other setups. A community benchmark (Niko1221/Strata issue 4159) measured ~27% faster prefill with the flag on MI50 / ROCm 10.1 on a different model and stack; we never measured a benefit on ours and upstream keeps the flag opt-in on gfx906 (auto-on only on gfx103x and the Radeon 780M) — for the correctness posture this guide recommends, the answer is the same: leave it off. If a live config already carries the flag and has a clean record on this exact stack — as the original test station does, where it remains enabled — there is no need to touch a working engine; but fresh setups should not add it, and it stays undocumented and unsupported here.
 
-**What the flag does *not* do** (a widely repeated mistake, worth one paragraph because it shapes how you debug): leaving `STRATA_HIP_PROMPT_F16` unset does **not** fall back to an FP32 prompt path. Checked directly in engine 0.1.75 source (`engine/sycl/src/prefill/gemm.dp.cpp`, `prompt_f16()`): the default route already runs 16-bit prompt GEMMs — BF16 activations are converted to an FP16 image (`bf16_to_f16_rows`) and the GEMMs accumulate in FP32 (`COMPUTE_32F`) — precisely because gfx906 has fast FP16 hardware but no BF16 hardware. Setting `=1` only *also* rounds each 16-bit GEMM's output to FP16, which is why it is not bit-identical to the default and why some `gfx906` setups report corrupted text with it on. Same family of misunderstanding around the `v_dot4_i32_i8` patch earlier in this guide: `v_dot4_i32_i8` is native silicon on Vega 20 (the INT8 dot instruction AMD's answer to NVIDIA's `dp4a`), the patch fixes the codegen the LLVM assembler was rejecting, it emulates nothing.
+**What the flag does *not* do** (a widely repeated mistake, worth one paragraph because it shapes how you debug): leaving `STRATA_HIP_PROMPT_F16` unset does **not** fall back to an FP32 prompt path. Checked directly in engine 0.1.75 source (`engine/src/prefill/gemm.cu`, `prompt_f16()` declared in `include/strata/prefill/gemm.hpp`): the default route already runs 16-bit prompt GEMMs — BF16 activations are converted to an FP16 image (`bf16_to_f16_rows`) and the GEMMs accumulate in FP32 (`HIPBLAS_COMPUTE_32F`) — precisely because gfx906 has fast FP16 hardware but no BF16 hardware. Setting `=1` only *also* rounds each 16-bit GEMM's output to FP16, which is why it is not bit-identical to the default and why some `gfx906` setups report corrupted text with it on. Same family of misunderstanding around the `v_dot4_i32_i8` patch earlier in this guide: `v_dot4_i32_i8` is native silicon on Vega 20 (the INT8 dot instruction AMD's answer to NVIDIA's `dp4a`), the patch fixes the codegen the LLVM assembler was rejecting, it emulates nothing.
 
 ---
 
@@ -361,6 +363,12 @@ grep linux-firmware /etc/pacman.conf
 set EXTRA (pacman -Qq | grep -E '^(linux-firmware|amdsmi|comgr|miopen|rccl|roc[a-z]+)' | tr '\n' ' ' | string join ' ')
 sudo sed -i "/^IgnorePkg/ s/ *$/ $EXTRA/" /etc/pacman.conf
 grep "^IgnorePkg" /etc/pacman.conf | wc -w   # total blocked packages
+```
+
+This block is **fish-only**: `set EXTRA (...)` command substitution and `string join` are fish syntax and fail in bash/zsh. Bash equivalent for the `EXTRA` line:
+
+```bash
+EXTRA=$(pacman -Qq | grep -E '^(linux-firmware|amdsmi|comgr|miopen|rccl|roc[a-z]+)' | tr '\n' ' ')
 ```
 
 Warning: the `sed` above **appends** to the existing `IgnorePkg` line. The `s|^#IgnorePkg.*|...|` variant found in auto-generated guides does not work here, because the line is already active (not commented out).

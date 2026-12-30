@@ -18,7 +18,7 @@ For the **v2** stack (ROCm 10.1.0 + Strata 0.1.75.2, ~36 tok/s @ 131K context) s
   - `/` (223 GB btrfs, SATA SSD): OS, `~/Strata` source, `~/rocblas-custom` libs, and source GGUF shards (`~/strata-models/qwen38-ud-iq4-xs/`)
   - `/mnt/modele` (116.8 GB ext4, NVMe on a PCIe 3.0 x4 adapter): packed Strata model (`/mnt/modele/qwen38-iq4xs-pack/` — 60 GB `experts.bin` + 1.5 GB `dense.bin` + `profile.bin` + tokenizer)
 * **OS & shell:** CachyOS x86_64 (Arch Linux rolling, kernel 7.3.x), `fish` shell, ROCm 7.2+ / Clang 22 / Ninja
-* **Mandatory BIOS settings:** Above 4G Decoding = Enabled, Resizable BAR = Enabled (if supported), PCIe Link Speed = Gen 3 (x16 + x16), ASPM power saving = Disabled
+* **Mandatory BIOS settings:** Above 4G Decoding = Enabled, PCIe Link Speed = Gen 3 (x16 + x16), ASPM power saving = Disabled
 
 ---
 
@@ -170,6 +170,8 @@ Convert the multi-part MoE GGUF weights into a fast NVMe-resident pack (~61.5 GB
 
 Splits all 48 layers via `--layer-split 27` across both 16 GB Radeon VIIs, keeping 10,711 hot expert slots (`43.6%`) resident in HBM2 and streaming the rest from NVMe via `--mmap-experts`, while `--conversation-cache-mib 0` prevents SIGABRT/OOM crashes on 64 GB RAM rigs:
 
+> **Note:** paths below like `/home/dan/...` and `/mnt/modele/...` are this rig's real paths — replace them with your own, as literal text. The blocks use quoted heredocs (`cat << 'EOF'`), so a `$HOME` dropped in there will **not** expand.
+
 ```bash
 mkdir -p ~/strata-models
 
@@ -258,7 +260,7 @@ curl -s http://127.0.0.1:8080/v1/models   # model list via the OpenAI-compatible
 
 ## 9. Portability & Hardware Sizing
 
-1. **Mandatory BIOS settings** (also covered in section 1): Above 4G Decoding `Enabled` (required to address 32 GB VRAM across two GPUs), Resizable BAR `Enabled` (where supported), PCIe Gen 3 (x16 + x16) with ASPM disabled.
+1. **Mandatory BIOS settings** (also covered in section 1): Above 4G Decoding `Enabled` (required to address 32 GB VRAM across two GPUs), PCIe Gen 3 (x16 + x16) with ASPM disabled.
 2. **Minimum sizing for `Qwen3.8-Flash-Next`** (`--layer-split 27 --kv-resident 20480`):
    * **VRAM:** 32 GB total (2 × 16 GB). On single 16 GB or 24 GB GPUs, lower `--layer-split` (e.g. `12–18`) and `--kv-resident`.
    * **System RAM:** minimum 64 GB (128 GB quad-channel recommended for unrestricted 65K–128K context).

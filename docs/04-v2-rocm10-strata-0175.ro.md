@@ -44,7 +44,7 @@ Neschimbate fata de v1 si **incluse inline mai jos** ca sa functioneze acest fis
   - `/` (btrfs, SSD SATA): OS, sursa `~/Strata`, librarii `~/rocblas-custom` si shard-urile GGUF sursa (`~/strata-models/qwen38-ud-iq4-xs/`)
   - `/mnt/modele` (ext4, NVMe pe adaptor PCIe 3.0 x4): pack-ul Strata (`/mnt/modele/qwen38-iq4xs-pack/` — 60 GB `experts.bin` + 1.5 GB `dense.bin` + `profile.bin` + tokenizer)
 * **OS si shell:** CachyOS x86_64 (Arch Linux rolling, kernel 7.3.x), shell `fish`
-* **Setari BIOS obligatorii:** Above 4G Decoding = Enabled, Resizable BAR = Enabled (unde exista), PCIe Link Speed = Gen 3 (x16 + x16), economie de energie ASPM = Disabled
+* **Setari BIOS obligatorii:** Above 4G Decoding = Enabled, PCIe Link Speed = Gen 3 (x16 + x16), economie de energie ASPM = Disabled
 
 ---
 
@@ -209,6 +209,8 @@ Aceealasi tool ca in v1 (~61.5 GB total: `experts.bin` 60 GB + `dense.bin` 1.5 G
 
 Config real de runtime, capturat din fisierele serviciului activ (26 dec 2026). Difera de v1 in trei locuri: `--kv k8v4` + `--max-context 131072`, `--ple-io ram` si `--conversation-cache-mib 8192`:
 
+> **Nota:** caile de tip `/home/dan/...` si `/mnt/modele/...` de mai jos sunt cele reale de pe acest rig — inlocuieste-le cu ale tale, ca text literal. Blocurile folosesc heredoc cu ghilimele (`cat << 'EOF'`), deci un `$HOME` aruncat acolo **nu** se expandeaza.
+
 ```bash
 mkdir -p ~/strata-models
 
@@ -334,7 +336,7 @@ Snapshot de argumente de la benchmark (din `~/strata-models/strata-qwen38-radeon
 
 **Nu adauga** `STRATA_HIP_PROMPT_F16=1` pe `gfx906`. Un repro al comunitatii (comentariile de follow-up din 23-24 dec 2026 de pe Niko1221/Strata issue 10697, care urmareste el insa un alt bug `gfx906` — 4x `gfx906`, ROCm 10.2, engine 0.1.92) arata ca flag-ul strica sigur textul generat acolo (tururi haotice, bucle de repetitie, continut gol, toate disparand cand flag-ul e scos), iar banner-ul engine-ului avertizeaza ca flag-ul e calibrat doar pentru `gfx103x` si nu este identic bit cu bit cu implicitul. La noi a mers curat pe stack-ul exact (2x Radeon VII, ROCm 10.1, engine 0.1.75.2, lib-urile custom de mai sus), ceea ce e tocmai motivul pentru care nu e o implicita sigura pe alte configuratii. Un benchmark al comunitatii (Niko1221/Strata issue 4159) a masurat ~27% prefill mai rapid cu flag-ul pe MI50 / ROCm 10.1 pe alt model si alt stack; noi nu am masurat niciun beneficiu pe al nostru, iar upstream pastreaza flag-ul opt-in pe gfx906 (auto-on doar pe gfx103x si Radeon 780M) — pentru pozitia de corectitudine a acestui ghid, raspunsul e acelasi: lasa-l oprit. Daca un config activ are deja flag-ul si are record curat pe acest stack exact — cum e statia originala de test, unde ramane activ — nu e nevoie sa atingi un motor care functioneaza; dar configurarile noi nu trebuie sa-l adauge, iar aici flag-ul ramane nedocumentat si nesustinut.
 
-**Ce NU face flag-ul** (o greșeală repetată des online, și care strică diagnoza când te lovești de ea): dacă lași `STRATA_HIP_PROMPT_F16` nedefinit, Strata nu cade pe o rută FP32 la prompt. Verificat direct in sursa engine 0.1.75 (`engine/sycl/src/prefill/gemm.dp.cpp`, `prompt_f16()`): ruta implicita ruleaza deja GEMM-uri de prompt pe 16 biți — activările BF16 sunt convertite intr-o imagine FP16 (`bf16_to_f16_rows`) iar GEMM-urile acumulează in FP32 (`COMPUTE_32F`) — exact pentru ca gfx906 are hardware FP16 rapid dar nu are BF16. Cu `=1` se rotejește *și* ieșirea fiecărui GEMM pe 16 biți la FP16, de aceea nu e identic bit cu bit cu implicitul și de aceea unele setup-uri `gfx906` raportează text corupt cu el pornit. Aceeași familie de neintelegeri inconjoara patch-ul `v_dot4_i32_i8` din inceputul ghidului: `v_dot4_i32_i8` este siliciu nativ pe Vega 20 (instrucțiunea AMD de produs scalar pe int8, echivalentul lui `dp4a` de la NVIDIA), patch-ul repară generarea de cod pe care LLVM-ul o respingea, nu emulează nimic.
+**Ce NU face flag-ul** (o greșeală repetată des online, și care strică diagnoza când te lovești de ea): dacă lași `STRATA_HIP_PROMPT_F16` nedefinit, Strata nu cade pe o rută FP32 la prompt. Verificat direct in sursa engine 0.1.75 (`engine/src/prefill/gemm.cu`, iar `prompt_f16()` declarata in `include/strata/prefill/gemm.hpp`): ruta implicita ruleaza deja GEMM-uri de prompt pe 16 biți — activările BF16 sunt convertite intr-o imagine FP16 (`bf16_to_f16_rows`) iar GEMM-urile acumulează in FP32 (`HIPBLAS_COMPUTE_32F`) — exact pentru ca gfx906 are hardware FP16 rapid dar nu are BF16. Cu `=1` se rotejește *și* ieșirea fiecărui GEMM pe 16 biți la FP16, de aceea nu e identic bit cu bit cu implicitul și de aceea unele setup-uri `gfx906` raportează text corupt cu el pornit. Aceeași familie de neintelegeri inconjoara patch-ul `v_dot4_i32_i8` din inceputul ghidului: `v_dot4_i32_i8` este siliciu nativ pe Vega 20 (instrucțiunea AMD de produs scalar pe int8, echivalentul lui `dp4a` de la NVIDIA), patch-ul repară generarea de cod pe care LLVM-ul o respingea, nu emulează nimic.
 
 ---
 
@@ -361,6 +363,12 @@ grep linux-firmware /etc/pacman.conf
 set EXTRA (pacman -Qq | grep -E '^(linux-firmware|amdsmi|comgr|miopen|rccl|roc[a-z]+)' | tr '\n' ' ' | string join ' ')
 sudo sed -i "/^IgnorePkg/ s/ *$/ $EXTRA/" /etc/pacman.conf
 grep "^IgnorePkg" /etc/pacman.conf | wc -w   # total pachete blocate
+```
+
+Acest bloc este **fish-only**: `set EXTRA (...)` substitutie de comanda si `string join` sunt sintaxa fish si pica in bash/zsh. Echivalent bash pentru linia `EXTRA`:
+
+```bash
+EXTRA=$(pacman -Qq | grep -E '^(linux-firmware|amdsmi|comgr|miopen|rccl|roc[a-z]+)' | tr '\n' ' ')
 ```
 
 Atentie: `sed`-ul de mai sus **adauga la coada** liniei `IgnorePkg` existente. Varianta `s|^#IgnorePkg.*|...|` intalnita in ghiduri generate automat nu functioneaza aici, pentru ca linia este deja activa (nu commentata).
