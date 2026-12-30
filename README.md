@@ -27,7 +27,7 @@ A complete, reproducible engineering guide and production script collection for 
 
 ## 🖥️ Workstation Hardware & OS Stack
 
-* **Workstation:** HP Z440 Workstation (BIOS `M60 v02.54` — pinned, **do not update**, see notes below), Intel Xeon E5-2690 v4 (14C/28T, 135W), 128 GB DDR4-2400 ECC LRDIMM.
+* **Workstation:** HP Z440 Workstation (BIOS `M60 v02.54` — pinned, **do not update**, see notes below), Intel Xeon E5-2690 v4 (14C/28T, 135W), 128 GB DDR4-2400 ECC.
 * **Compute GPUs:** 2 × AMD Radeon VII 16 GB HBM2 (`gfx906` / Vega 20, `HIP_VISIBLE_DEVICES=0,1`).
 * **Display GPU:** 1 × NVIDIA GeForce GT 730 *(isolates XFCE4/X11 to keep 100% HBM2 VRAM free for AI)*.
 * **Storage & OS:** CachyOS x86_64 (`7.3.6-3-cachyos`), SATA SSD for system/builds, PCIe 3.0 x4 NVMe (`/mnt/modele`) for packed MoE weights, and a 125.7 GiB `zram0` compressed-RAM swap (CachyOS default).

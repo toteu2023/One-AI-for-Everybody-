@@ -10,7 +10,7 @@ For the **v2** stack (ROCm 10.1.0 + Strata 0.1.75.2, ~36 tok/s @ 131K context) s
 
 ## 1. Hardware, BIOS & OS Environment
 
-* **Workstation:** HP Z440 Workstation, BIOS **M60 v02.54** (pinned — **do not update**; newer revisions break boot with 3 GPUs), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB DDR4-2400 ECC LRDIMM (also validated on 64 GB RAM with the guardrails below), 1000 W PSU.
+* **Workstation:** HP Z440 Workstation, BIOS **M60 v02.54** (pinned — **do not update**; newer revisions break boot with 3 GPUs), Intel Xeon E5-2690 v4 (14C/28T, AVX2), 128 GB DDR4-2400 ECC (also validated on 64 GB RAM with the guardrails below), 1000 W PSU.
 * **GPUs & PCIe topology:**
   - GPU 0 & GPU 1 (`HIP_VISIBLE_DEVICES=0,1`): 2x AMD Radeon VII 16 GB HBM2 (32 GB VRAM total, `gfx906`) on PCIe 3.0 x16 (~12.9 GB/s real per slot)
   - GPU 2 (isolated display out): NVIDIA GeForce GT 730 driving XFCE4/X11 (~0.3 GB VRAM used), keeping 100% of the 32 GB HBM2 free for weights & KV cache
