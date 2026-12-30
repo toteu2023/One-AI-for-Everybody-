@@ -47,7 +47,7 @@ export ROCBLAS_JIT_CACHE_DISABLE=0
 # 9) Mesa GPU selection
 export DRI_PRIME=0
 
-# 9.1) HBM2 Stability Fix – Radeon VII (Hynix 1000 MHz lock)
+# 9.1) HBM2 Stability Fix - Radeon VII (Hynix 1000 MHz lock)
 for GPU in /sys/class/drm/card*/device; do
     echo "manual" | sudo tee "$GPU/power_dpm_force_performance_level" >/dev/null 2>&1 || true
     if [ -e "$GPU/hbm2_clock_table" ]; then
