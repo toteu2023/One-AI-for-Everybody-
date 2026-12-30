@@ -116,7 +116,7 @@ Deoarece build-ul custom `gfx906` rulează `strata` ca serviciu `systemd` headle
 
 Principalele probleme întâmpinate și remediile validate sunt:
 * **Limitare de putere & revizie placă de bază (Dell 5820 → HP Z440):** reviziile mai vechi ale plăcii de bază Dell Precision 5820 au un plafon de 120W TDP (nu pornesc cu Xeon W-2235 sau procesoare mai mari). Migrarea pe **HP Z440** (Xeon E5-2690 v4 @ 135W TDP, 128 GB ECC, sursă 1000W) a eliminat complet această limitare.
-* **Versiune strictă de BIOS și mapare BAR/MMIO:** pe Dell 5820 a funcționat doar **BIOS 2.41.0** (upgrade-ul la **2.50.2** a blocat boot-ul cu 3 GPU din cauza setărilor ascunse de Resizable BAR / MMIO), iar pe HP Z440 trebuie păstrat strict **BIOS M60 v02.54 (06/12/2020)** cu *Above 4G Decoding* activ.
+* **Versiune strictă de BIOS și mapare BAR/MMIO:** pe Dell 5820 a funcționat doar **BIOS 2.41.0** (upgrade-ul la **2.50.2** a blocat boot-ul cu 3 GPU din cauza setărilor ascunse de MMIO / Above 4G Decoding), iar pe HP Z440 trebuie păstrat strict **BIOS M60 v02.54 (06/12/2020)** cu *Above 4G Decoding* activ.
 * **Erori de assembler LLVM (`v_dot4_i32_i8`):** aplicare de patch-uri `sed` pe scripturile `Tensile/Components/MAC_I8X4.py` și `Tensile/Code.py` (din `--branch rocm-7.2.0`) înainte de build.
 * **Librării lipsă (`libhipblas.so.3` după `sudo`):** înregistrarea căilor custom în `/etc/ld.so.conf.d/rocm-community.conf` și rulat `sudo ldconfig`.
 * **Stabilitate HBM2:** fixarea manuală a frecvențelor HBM2 la `1000 MHz` în LACT și profil agresiv de ventilatoare pentru a preveni căderile de tensiune.
